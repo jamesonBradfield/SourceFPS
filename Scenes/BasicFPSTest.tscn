@@ -1,11 +1,10 @@
-[gd_scene load_steps=7 format=3 uid="uid://wxpr0iska4jk"]
+[gd_scene load_steps=11 format=3 uid="uid://wxpr0iska4jk"]
 
 [ext_resource type="Texture2D" uid="uid://c4xgaxtl5biyi" path="res://PrototypeTextures/Dark/texture_01.png" id="1_n6458"]
+[ext_resource type="Script" uid="uid://blalby0ro23ye" path="res://Scripts/BhopGym.gd" id="2_e73up"]
 [ext_resource type="PackedScene" uid="uid://hjc8hw2a28wl" path="res://Scenes/FPSController.tscn" id="2_gdbps"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gug08"]
-albedo_texture = ExtResource("1_n6458")
-uv1_triplanar = true
+[ext_resource type="Script" uid="uid://23qurpxr82dm" path="res://Scripts/PhysicsTweaker.gd" id="3_e73up"]
+[ext_resource type="Script" uid="uid://c7g4pe3b4ji5v" path="res://Scripts/PlayerResetZone.gd" id="5_5t4sm"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gdbps"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -20,13 +19,14 @@ sky = SubResource("Sky_e73up")
 tonemap_mode = 2
 glow_enabled = true
 
-[node name="Node3D" type="Node3D"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ulwki"]
+albedo_texture = ExtResource("1_n6458")
+uv1_triplanar = true
 
-[node name="CSGBox3D" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0073242188, 0, -11.072388)
-use_collision = true
-size = Vector3(16.270508, 0.1, 32.144775)
-material = SubResource("StandardMaterial3D_gug08")
+[sub_resource type="BoxShape3D" id="BoxShape3D_ulwki"]
+size = Vector3(205.62439, 66.72412, 465.0526)
+
+[node name="Node3D" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_ulwki")
@@ -35,4 +35,160 @@ environment = SubResource("Environment_ulwki")
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
 
-[node name="FpsController" parent="." instance=ExtResource("2_gdbps")]
+[node name="FpsController" parent="." groups=["player"] instance=ExtResource("2_gdbps")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.55895114, 0)
+ground_speed = 5.5
+stop_speed = 1.0
+air_acceleration = 470.0
+air_speed_limit = 1.7
+auto_jump = true
+
+[node name="BhopGym" type="Node3D" parent="."]
+script = ExtResource("2_e73up")
+start_gap = 2.0
+platform_size = Vector3(10, 1, 10)
+platform_material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104722" type="CSGBox3D" parent="BhopGym"]
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104724" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104726" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104728" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -37.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104730" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -51)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104732" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -65)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104734" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -79.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104736" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -94.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104738" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -110)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104740" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -126)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104742" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -142.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104744" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -159.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104746" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -177)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104748" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -195)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104750" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -213.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104752" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -232.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104754" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -252)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104756" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -272)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104758" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -292.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104760" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -313.5)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="@CSGBox3D@104762" type="CSGBox3D" parent="BhopGym"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -335)
+use_collision = true
+size = Vector3(10, 1, 10)
+material = SubResource("StandardMaterial3D_ulwki")
+
+[node name="Control" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_e73up")
+
+[node name="Area3D" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2589507, 0)
+script = ExtResource("5_5t4sm")
+reset_position = Vector3(0, 0.559, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.649109, -32.86206, -182.5263)
+shape = SubResource("BoxShape3D_ulwki")

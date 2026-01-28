@@ -1,127 +1,233 @@
 extends CharacterBody3D
 
-@export_group("Movement Stats")
-@export var max_velocity: float = 6.0       
-@export var ground_accel: float = 40.0      
-@export var friction: float = 6.0           
+## Standard FPS Controller with Quake-style movement physics
+##
+## Implements acceleration, friction, and air control similar to Quake/Source engine.
+## Handles ground movement and air movement separately.
+## 
+## @tutorial(Source Engine Physics): https://adrianb.io/2015/02/14/bunnyhop.html
 
-@export_group("Air Stats")
-@export var jump_velocity: float = 4.5
-@export var air_accel: float = 100.0        
-@export var air_cap: float = 0.85           
+signal successful_bhop(speed: float)
+signal landed(impact_velocity: Vector3)
+signal jumped(position: Vector3)
+
+@export_group("Movement Parameters")
+@export var ground_speed: float = 6.0
+@export var ground_acceleration: float = 40.0
+@export var ground_friction: float = 6.0
+@export var stop_speed: float = 0.5  # Minimum speed for friction to effectively stop the player
+
+@export_group("Air Parameters")
+@export var jump_impulse: float = 4.5
+@export var air_acceleration: float = 500.0 # Increased for Titanfall-like sharp strafing
+@export var air_speed_limit: float = 2.0 # Higher limit for more generous air control
+@export var bhop_buffer_time: float = 0.1
+@export var auto_jump: bool = false # Hold space to bunnyhop
 
 @export_group("Camera")
-@export var mouse_sensitivity: float = 0.002
+@export var look_sensitivity: float = 0.002
+@export var controller_look_sensitivity: float = 2.0
 
 @onready var head: Node3D = $Head
-@onready var camera: Camera3D = $Head/Camera3D
-var wish_dir: Vector3
-var camera_pitch: float = 0.0
+
+var metrics_logger: MetricsLogger
+
+# Private variables
+var _camera_pitch: float = 0.0
+var _jump_buffer_timer: float = 0.0
+var _move_input: Vector2 = Vector2.ZERO
+var _look_input: Vector2 = Vector2.ZERO
+var _wish_dir: Vector3 = Vector3.ZERO
+var _was_on_floor_last_frame: bool = true
+var _last_position: Vector3 = Vector3.ZERO # Track last position for debug drawing
+
+func _ready() -> void:
+	# Connect our signals to local visualization methods
+	successful_bhop.connect(_on_successful_bhop)
+	landed.connect(_on_landed)
+	
+	# Create Logger
+	metrics_logger = MetricsLogger.new()
+	add_child(metrics_logger)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		camera_pitch = clamp(camera_pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-89), deg_to_rad(89))
-		head.rotation.x = camera_pitch
-
-func _process(_delta: float) -> void:
-	var input_dir = Input.get_vector("left", "right", "up", "down")
-	wish_dir = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			return
+		rotate_y(-event.relative.x * look_sensitivity)
+		_camera_pitch = clampf(_camera_pitch - event.relative.y * look_sensitivity, deg_to_rad(-89), deg_to_rad(89))
+		head.rotation.x = _camera_pitch
 	
-	# --- ADDED DEBUG CALL HERE ---
-	_debug_draw()
+	if event.is_action_pressed("jump"):
+		_jump_buffer_timer = bhop_buffer_time
+
+
+func _process(delta: float) -> void:
+	# Get raw input vector
+	_move_input = Input.get_vector("left", "right", "up", "down")
+	
+	# Auto Jump logic
+	if auto_jump and Input.is_action_pressed("jump"):
+		_jump_buffer_timer = bhop_buffer_time
+	
+	# Get look input from controller
+	_look_input = Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	
+	# Apply controller look
+	if _look_input.length_squared() > 0:
+		rotate_y(-_look_input.x * controller_look_sensitivity * delta)
+		_camera_pitch = clampf(_camera_pitch - _look_input.y * controller_look_sensitivity * delta, deg_to_rad(-89), deg_to_rad(89))
+		head.rotation.x = _camera_pitch
+
 
 func _physics_process(delta: float) -> void:
-	# 1. Handle State
-	if is_on_floor():
-		apply_friction(delta)
-		apply_gravity(delta)
-		
-		if Input.is_action_just_pressed("jump"):
-			velocity.y = jump_velocity
-		else:
-			accelerate(wish_dir, max_velocity, ground_accel, delta)
-			
-	else:
-		apply_gravity(delta)
-		accelerate(wish_dir, air_cap, air_accel, delta)
-
-	move_and_slide()
-
-# --- THE PHYSICS ENGINE ---
-
-func apply_gravity(delta: float):
-	velocity += get_gravity() * delta
-
-func apply_friction(delta: float):
-	var speed = velocity.length()
-	if speed < 0.1:
-		velocity = Vector3.ZERO
-		return
-		
-	var drop = speed * friction * delta
-	var new_speed = max(speed - drop, 0)
+	_last_position = global_position # Store position before move
 	
-	if speed > 0:
-		velocity *= new_speed / speed
+	# Log data before processing
+	if metrics_logger:
+		# Combine move and look inputs for logging context
+		var combined_input = Vector2(_move_input.length(), _look_input.x) 
+		metrics_logger.log_frame(self, combined_input)
+	
+	# Calculate wish direction based on camera rotation
+	_wish_dir = (transform.basis * Vector3(_move_input.x, 0, _move_input.y)).normalized()
+	
+	_jump_buffer_timer = maxf(_jump_buffer_timer - delta, 0.0)
+	
+	if is_on_floor():
+		_handle_ground_physics(delta)
+	else:
+		_handle_air_physics(delta)
+	
+	_was_on_floor_last_frame = is_on_floor()
+	move_and_slide()
+	
+	# Check for landing
+	if is_on_floor() and not _was_on_floor_last_frame:
+		landed.emit(velocity)
 
-func accelerate(direction: Vector3, max_v: float, accel: float, delta: float):
-	var current_speed = velocity.dot(direction)
-	var add_speed = max_v - current_speed
+
+## Applies movement logic when the character is on the floor
+func _handle_ground_physics(delta: float) -> void:
+	if _jump_buffer_timer > 0:
+		_perform_jump()
+		# If we jumped, we immediately process air physics for this frame to allow air strafing/control immediately
+		_handle_air_physics(delta) 
+		return
+
+	_apply_friction(delta)
+	_accelerate(_wish_dir, ground_speed, ground_acceleration, delta)
+
+
+## Applies movement logic when the character is in the air
+func _handle_air_physics(delta: float) -> void:
+	# Apply gravity
+	if not is_on_floor(): # Double check just in case called from jump
+		velocity += _get_gravity_vector() * delta
+	
+	_accelerate(_wish_dir, air_speed_limit, air_acceleration, delta)
+
+
+## Executes jump logic and emits signals if speed threshold is met
+func _perform_jump() -> void:
+	if not _was_on_floor_last_frame:
+		# Measure horizontal speed for BHOP success feedback
+		var horizontal_speed := Vector3(velocity.x, 0, velocity.z).length()
+		if horizontal_speed > ground_speed * 0.9: # Threshold for "fast" bunnyhop
+			successful_bhop.emit(horizontal_speed)
+	
+	jumped.emit(global_position)
+	velocity.y = jump_impulse
+	_jump_buffer_timer = 0
+
+
+## Standard Quake-style acceleration
+##
+## Adds speed to the velocity vector based on the wish direction and acceleration parameters.
+## This function respects the current speed and only accelerates up to the wish_speed.
+##
+## Math:
+## `current_speed = velocity . wish_dir` (Project velocity onto wish direction)
+## `add_speed = wish_speed - current_speed` (Remaining speed to reach target)
+## `accel_speed = accel * wish_speed * delta` (Potential speed increase this frame)
+## `velocity += wish_dir * min(accel_speed, add_speed)` (Apply acceleration)
+func _accelerate(wish_dir: Vector3, wish_speed: float, accel: float, delta: float) -> void:
+	# Current speed in the wish direction (Projected scalar)
+	# v_proj = v . d
+	var current_speed := velocity.dot(wish_dir)
+	
+	# How much speed we want to add to reach the wish_speed
+	# delta_v = v_target - v_current
+	var add_speed := wish_speed - current_speed
 	
 	if add_speed <= 0:
-		return 
+		return
 	
-	var accel_speed = accel * delta * max_v
-	var actual_accel = min(add_speed, accel_speed)
+	# Determine acceleration amount for this frame
+	# v_step = a * v_target * dt
+	var accel_speed := accel * wish_speed * delta
 	
-	velocity += direction * actual_accel
+	# Cap the acceleration so we don't overshoot the limit
+	if accel_speed > add_speed:
+		accel_speed = add_speed
+	
+	# Apply the velocity change in the wish direction
+	# v_new = v_old + d * v_step
+	velocity += wish_dir * accel_speed
 
 
-func _debug_draw():
-	# --- CALCULATIONS ---
+## Standard Quake-style friction
+##
+## Decelerates the character when on the ground.
+##
+## Math:
+## `speed = |velocity|`
+## `control = max(speed, stop_speed)`
+## `drop = control * friction * delta`
+## `new_speed = max(speed - drop, 0)`
+## `velocity *= new_speed / speed`
+func _apply_friction(delta: float) -> void:
+	var velocity_horizontal := Vector3(velocity.x, 0, velocity.z)
+	var speed := velocity_horizontal.length()
 	
-	# 1. Horizontal Velocity (Flattened)
-	# We manually construct a vector using only X and Z
-	var flat_vel = Vector3(velocity.x, 0, velocity.z)
-	var speed_h = flat_vel.length()
+	if speed < 0.1:
+		return
 	
-	# 2. Horizontal Wish Dir (Flattened)
-	# Even if you look up/down, this forces the arrow to stay on the ground
-	var flat_wish = Vector3(wish_dir.x, 0, wish_dir.z).normalized()
+	# Bleed off some speed, but if we have less than the bleed threshold, bleed the threshold amount.
+	# control: Defines the base value for friction calculation. It ensures that even at low speeds, 
+	# a minimum friction (based on stop_speed) is applied to bring the player to a complete stop.
+	var control := maxf(speed, stop_speed)
 	
-	# 3. Strafe Efficiency
-	var strafe_dot = 0.0
-	if speed_h > 0.1 and flat_wish.length() > 0.1:
-		strafe_dot = (flat_vel.normalized()).dot(flat_wish)
+	# drop: The amount of speed to lose this frame.
+	var drop := control * ground_friction * delta
+	
+	# new_speed: The calculated speed after friction is applied, clamped to 0.
+	var new_speed := maxf(speed - drop, 0.0)
+	
+	if speed > 0:
+		new_speed /= speed
+	
+	# Apply friction scaling to horizontal velocity
+	velocity.x *= new_speed
+	velocity.z *= new_speed
 
-	# --- 2D HUD OVERLAY (DebugDraw2D) ---
-	
-	DebugDraw2D.set_text("Speed (Horizontal)", speed_h)
-	var current_limit = max_velocity if is_on_floor() else air_cap
-	DebugDraw2D.set_text("Current Limit", current_limit)
-	
-	if not is_on_floor() and speed_h > 1.0:
-		DebugDraw2D.set_text("Strafe Angle (Dot)", strafe_dot)
-		if abs(strafe_dot) < 0.2:
-			DebugDraw2D.set_text("Strafe Status", "PERFECT", 0, Color.GOLD)
-		elif abs(strafe_dot) < 0.5:
-			DebugDraw2D.set_text("Strafe Status", "Good", 0, Color.GREEN)
-		else:
-			DebugDraw2D.set_text("Strafe Status", "Bad Angle", 0, Color.RED)
-	else:
-		DebugDraw2D.set_text("Strafe Status", "Grounded/Idle")
 
-	# --- 3D WORLD VIZ (DebugDraw3D) ---
-	
-	# Draw slightly below the camera or at feet to keep view clean?
-	# Let's draw at the feet (global_position)
-	
-	# GREEN ARROW: Flattened Velocity
-	if speed_h > 0.1:
-		DebugDraw3D.draw_arrow(global_position, global_position + flat_vel, Color.GREEN, 0.1)
-	
-	# RED ARROW: Flattened Wish Direction
-	if flat_wish.length() > 0.1:
-		# Multiplied by 3.0 so it's long enough to see against the green arrow
-		DebugDraw3D.draw_arrow(global_position, global_position + (flat_wish * 3.0), Color.RED, 0.1)
+func _get_gravity_vector() -> Vector3:
+	return Vector3.DOWN * ProjectSettings.get_setting("physics/3d/default_gravity")
+
+
+# --- Debug Visualization Signals ---
+
+func _on_successful_bhop(speed: float) -> void:
+	# Draw a line from where we were to where we are, indicating a successful hop
+	# We use global_position (current) and _last_position isn't enough for the full arc,
+	# but for a simple "bhop connection" line, we can draw a line.
+	# Actually, let's draw a line from the PREVIOUS jump position?
+	# For now, let's just draw a sphere and speed text.
+	# DebugDraw3D.draw_sphere(global_position, 0.5, Color.CYAN, 5.0)
+	# DebugDraw3D.draw_text(global_position + Vector3.UP * 1.5, "BHOP! %.1f" % speed, 32, Color.CYAN, 10.0)
+	pass
+
+func _on_landed(impact_velocity: Vector3) -> void:
+	# DebugDraw3D.draw_arrow(global_position, global_position + impact_velocity.normalized(), Color.RED, 0.2, true, 2.0)
+	pass
