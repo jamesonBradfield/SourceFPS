@@ -86,6 +86,10 @@ var _mantle_target_pos: Vector3 = Vector3.ZERO
 var _mantle_timer: float = 0.0
 
 func _ready() -> void:
+	# Enable Physics Interpolation (Fixes Jitter on high refresh rate monitors)
+	if Engine.get_version_info().hex >= 0x040300: # Godot 4.3+
+		set_physics_interpolation_mode(Node.PHYSICS_INTERPOLATION_MODE_ON)
+	
 	# Create Wall Detection Rays
 	ray_left = RayCast3D.new()
 	ray_left.target_position = Vector3.LEFT * 1.0
