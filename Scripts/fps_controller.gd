@@ -114,17 +114,34 @@ func _ready() -> void:
 		player.max_polyphony = 1
 		add_child(player)
 		_audio_pool.append(player)
+	
+	# Initial capture
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			return
+		
+		# Jitter Fix: Ignore excessively large relative motions that occur during window resizing/focus gain
+		if event.relative.length_squared() > 40000: # 200px^2 threshold
+			return
+			
 		rotate_y(-event.relative.x * look_sensitivity)
 		_camera_pitch = clampf(_camera_pitch - event.relative.y * look_sensitivity, deg_to_rad(-89), deg_to_rad(89))
 		head.rotation.x = _camera_pitch
 	
 	if event.is_action_pressed("jump"):
 		_jump_buffer_timer = bhop_buffer_time
+	
+	# Manual Pause Toggle (replaces mouse_focus_handler.gd)
+	if event.is_action_pressed("escape"):
+		# Only toggle if we aren't already paused by game logic (NieceRandomizer)
+		if not get_tree().paused:
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			else:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _process(delta: float) -> void:
