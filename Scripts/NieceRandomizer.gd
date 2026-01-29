@@ -11,6 +11,7 @@ extends Node
 @onready var feedback_ui: Control = $FeedbackUI
 @onready var status_label: Label = $FeedbackUI/Panel/StatusLabel
 @onready var up_button: Button = $FeedbackUI/Panel/HBoxContainer/Up
+@onready var meh_button: Button = $FeedbackUI/Panel/HBoxContainer/Meh
 @onready var down_button: Button = $FeedbackUI/Panel/HBoxContainer/Down
 
 # Current values (starting from baseline)
@@ -62,9 +63,13 @@ var _active_key: String = ""
 var _tuning_direction: int = 0 # -1 or 1
 var _last_good_params: Dictionary = {}
 
+var _log_path: String = "user://niece_feedback_log.jsonl"
+
 func _ready() -> void:
 	_rng.randomize()
 	feedback_ui.hide()
+	
+	_load_history()
 	
 	if not player:
 		player = get_tree().get_first_node_in_group("player")
@@ -78,6 +83,7 @@ func _ready() -> void:
 		reset_zone.body_entered.connect(_on_player_died)
 		
 	$FeedbackUI/Panel/HBoxContainer/Up.pressed.connect(_on_thumbs_up)
+	$FeedbackUI/Panel/HBoxContainer/Meh.pressed.connect(_on_not_sure)
 	$FeedbackUI/Panel/HBoxContainer/Down.pressed.connect(_on_thumbs_down)
 	
 	# Initial baseline
@@ -95,18 +101,39 @@ func _on_player_died(body: Node) -> void:
 		up_button.grab_focus()
 
 func _on_thumbs_up() -> void:
-	_submit_feedback(true)
+	_submit_feedback(true, false)
 
 func _on_thumbs_down() -> void:
-	_submit_feedback(false)
+	_submit_feedback(false, false)
 
-func _submit_feedback(liked: bool) -> void:
-	_history.append({"params": current_params.duplicate(), "liked": liked, "key": _active_key, "dir": _tuning_direction})
+func _on_not_sure() -> void:
+	_submit_feedback(false, true)
+
+func _submit_feedback(liked: bool, unsure: bool) -> void:
+	var entry = {
+		"timestamp": Time.get_unix_time_from_system(),
+		"params": current_params.duplicate(), 
+		"liked": liked, 
+		"unsure": unsure, 
+		"key": _active_key, 
+		"dir": _tuning_direction
+	}
+	
+	_history.append(entry)
+	_log_feedback_to_disk(entry)
+	
 	feedback_ui.hide()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	
-	_tune_incrementally(liked)
+	if unsure:
+		print(">>> TUNER: Not sure. Skipping [%s] and picking new target." % _active_key)
+		# Revert to last good state effectively ignores this experiment
+		current_params = _last_good_params.duplicate() 
+		_pick_new_tuning_target()
+		_apply_params()
+	else:
+		_tune_incrementally(liked)
 
 func _pick_new_tuning_target() -> void:
 	var keys = current_params.keys()
@@ -224,3 +251,35 @@ func _apply_params() -> void:
 		gym.build_gym = true
 	
 	print("Silent Tune Applied: ", current_params)
+
+func _log_feedback_to_disk(entry: Dictionary) -> void:
+	var file = FileAccess.open(_log_path, FileAccess.READ_WRITE)
+	if not file:
+		# If file doesn't exist, create it
+		file = FileAccess.open(_log_path, FileAccess.WRITE)
+	
+	if file:
+		file.seek_end()
+		file.store_line(JSON.stringify(entry))
+		file.close()
+		print(">>> TUNER: Logged feedback to ", _log_path)
+
+func _load_history() -> void:
+	if not FileAccess.file_exists(_log_path):
+		print(">>> TUNER: No previous history found.")
+		return
+		
+	var file = FileAccess.open(_log_path, FileAccess.READ)
+	if not file: return
+	
+	print(">>> TUNER: Loading history...")
+	while file.get_position() < file.get_length():
+		var line = file.get_line()
+		if line.strip_edges().is_empty(): continue
+		
+		var json = JSON.new()
+		var error = json.parse(line)
+		if error == OK:
+			_history.append(json.data)
+	
+	print(">>> TUNER: Loaded %d history entries." % _history.size())

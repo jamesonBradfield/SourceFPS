@@ -479,16 +479,16 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="Panel" parent="NieceRandomizer/FeedbackUI"]
-custom_minimum_size = Vector2(400, 250)
+custom_minimum_size = Vector2(500, 250)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
+offset_left = -250.0
 offset_top = -125.0
-offset_right = 200.0
+offset_right = 250.0
 offset_bottom = 125.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -513,15 +513,20 @@ offset_top = -120.0
 grow_horizontal = 2
 grow_vertical = 0
 alignment = 1
-theme_override_constants/separation = 50
+theme_override_constants/separation = 30
 
 [node name="Up" type="Button" parent="NieceRandomizer/FeedbackUI/Panel/HBoxContainer"]
-custom_minimum_size = Vector2(120, 80)
+custom_minimum_size = Vector2(100, 80)
 layout_mode = 2
 text = "👍"
 
+[node name="Meh" type="Button" parent="NieceRandomizer/FeedbackUI/Panel/HBoxContainer"]
+custom_minimum_size = Vector2(100, 80)
+layout_mode = 2
+text = "🤷"
+
 [node name="Down" type="Button" parent="NieceRandomizer/FeedbackUI/Panel/HBoxContainer"]
-custom_minimum_size = Vector2(120, 80)
+custom_minimum_size = Vector2(100, 80)
 layout_mode = 2
 text = "👎"
 
