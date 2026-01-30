@@ -124,8 +124,6 @@ func _generate_gym() -> void:
 	else:
 		_rng.randomize()
 		print("BhopGym: Generating with RANDOM seed")
-		# We don't overwrite gym_seed here to keep '0' as the 'Random' trigger,
-		# but the current seed is captured by the logger at runtime.
 	
 	# 2. Clear existing children
 	for child in get_children():
@@ -362,6 +360,7 @@ func _add_label_to_anchor(anchor: Node3D, text: String) -> void:
 	anchor.add_child(label)
 	if Engine.is_editor_hint(): label.owner = get_tree().edited_scene_root
 
+# Legacy methods for backward compatibility, will be removed soon
 func _create_obstacle(pos: Vector3) -> void:
 	var tf = Transform3D(Basis(), pos)
 	_create_obstacle_transformed(tf)
