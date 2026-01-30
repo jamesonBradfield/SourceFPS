@@ -88,8 +88,10 @@ extends Node3D
 		if not Engine.is_editor_hint():
 			_generate_gym()
 
-@export_group("Debug & Path")
+@export_group("Debug & Configuration")
 @export var show_labels: bool = true
+@export var gym_generator: Resource
+@export var gym_obstacles: Array[Resource]
 @export var gym_path: Path3D # Optional path for curve generation
 
 # Private RNG to ensure deterministic rebuilds
@@ -133,10 +135,27 @@ func _generate_gym() -> void:
 	_create_platform(Vector3.ZERO, "Start")
 	
 	# 4. Generate Course
-	if gym_path and gym_path.curve:
+	if gym_generator:
+		gym_generator.generate(self)
+	elif gym_path and gym_path.curve:
 		_generate_along_path()
 	else:
 		_generate_linear()
+
+func _maybe_spawn_obstacle(pos: Vector3) -> void:
+	if gym_obstacles.is_empty():
+		if _rng.randf() < obstacle_chance:
+			_create_obstacle(pos)
+		return
+	
+	for obstacle in gym_obstacles:
+		if _rng.randf() < obstacle.chance:
+			var anchor = Node3D.new()
+			anchor.position = pos
+			add_child(anchor)
+			if Engine.is_editor_hint(): anchor.owner = get_tree().edited_scene_root
+			obstacle.spawn(anchor, _rng, platform_size)
+			break
 
 ## Calculates the maximum horizontal distance reachable for a given height drop/rise
 func _calculate_max_distance(height_diff: float, strafe_multiplier: float = 1.0) -> float:
