@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://nci0xerqy8s7" path="res://Scripts/Player/fps_controller.gd" id="1_ctrl"]
 [ext_resource type="Script" uid="uid://c0nxuiqcy8saa" path="res://Scripts/Player/camera_controller.gd" id="2_camera"]
 [ext_resource type="Script" uid="uid://dnmnma7vyaj06" path="res://Scripts/Player/audio_manager.gd" id="3_audio"]
-[ext_resource type="Resource" path="res://Scripts/Player/Resources/default_movement.tres" id="4_move_cfg"]
+[ext_resource type="Resource" uid="uid://c3anq2mp0uwqt" path="res://Scripts/Player/Resources/default_movement.tres" id="4_move_cfg"]
 [ext_resource type="Resource" path="res://Scripts/Player/Resources/default_audio.tres" id="5_audio_cfg"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cylle"]

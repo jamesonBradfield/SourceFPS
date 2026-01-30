@@ -45,6 +45,12 @@ extends Node3D
 @export var platform_size: Vector3 = Vector3(4, 1, 4)
 @export var platform_material: StandardMaterial3D
 
+@export_group("Physics & Difficulty")
+@export var movement_config: MovementConfig
+@export_range(1.0, 1.5) var strafe_power: float = 1.15 ## 1.0 = No strafe, 1.3 = Pro bhop
+@export_range(0.1, 1.0) var difficulty_start: float = 0.5 ## Start at 50% max distance
+@export_range(0.1, 1.0) var difficulty_end: float = 0.95 ## End at 95% max distance
+
 @export_group("Walls & Obstacles")
 @export var wall_frequency: int = 5: # Every Nth platform is a wall run
 	set(value):
@@ -132,25 +138,87 @@ func _generate_gym() -> void:
 	else:
 		_generate_linear()
 
+## Calculates the maximum horizontal distance reachable for a given height drop/rise
+func _calculate_max_distance(height_diff: float, strafe_multiplier: float = 1.0) -> float:
+	if not movement_config:
+		push_warning("BhopGym: No MovementConfig assigned! Using defaults.")
+		return 4.0 # Fallback
+
+	var gravity = ProjectSettings.get_setting("physics/3d/default_gravity")
+	if gravity == null: gravity = 9.8
+	
+	var jump_vel = movement_config.jump_impulse
+	var run_speed = movement_config.ground_speed
+
+	# 1. Calculate time to reach peak height
+	var t_up = jump_vel / gravity
+
+	# 2. Calculate peak height relative to start
+	var h_peak = (jump_vel * jump_vel) / (2 * gravity)
+
+	# 3. Calculate distance from peak to landing height
+	# height_diff is (target.y - start.y). If target is lower, diff is negative.
+	# Total drop = h_peak - height_diff
+	var total_drop = h_peak - height_diff
+
+	# If target is too high (above peak), it's impossible
+	if total_drop < 0:
+		return 0.0
+
+	var t_down = sqrt((2 * total_drop) / gravity)
+	var total_air_time = t_up + t_down
+
+	# 4. Return distance
+	return (run_speed * strafe_multiplier) * total_air_time
+
 func _generate_linear() -> void:
 	var prev_jump_edge_z: float = -(platform_size.z * 0.5)
+	var prev_height: float = 0.0
+	
+	# If we have no config, create a temporary one or fail gracefully
+	if not movement_config:
+		movement_config = load("res://Scripts/Player/Resources/default_movement.tres")
 	
 	for i in range(platform_count):
-		var current_gap: float = start_gap + (gap_increment * i)
-		# Add seed-based variance to the gap
+		# 1. Calculate difficulty for this specific platform (0.0 to 1.0)
+		var progress = float(i) / float(platform_count)
+		var current_difficulty = lerp(difficulty_start, difficulty_end, progress)
+		
+		# 2. Determine Height (Optional Upgrade)
+		var next_height = 0.0
+		if i > 0 and _rng.randf() > 0.5:
+			# Vary height relative to previous
+			next_height = prev_height + _rng.randf_range(-2.0, 1.0)
+		
+		var height_diff = next_height - prev_height
+		
+		# 3. Solve for Max Distance based on physics
+		var max_dist = _calculate_max_distance(height_diff, strafe_power)
+		
+		# 4. Set the gap based on difficulty percentage
+		var current_gap = max_dist * current_difficulty
+		
+		# Add variance (RNG)
 		current_gap += _rng.randf_range(-0.5, 0.5)
 		
+		# Wall Run Logic
 		var is_wall_run = (i > 0 and i % wall_frequency == 0)
 		
 		if is_wall_run:
+			# Wall runs extend reach significantly, so we scale up
 			current_gap *= wall_gap_scale
+			# For wall runs, we might want to flatten the height or keep it. 
+			# Let's keep the calculated height but ensure it's reachable.
 			
 		var current_length = wall_length if is_wall_run else platform_size.z
 		var next_landing_edge_z: float = prev_jump_edge_z - current_gap
 		var next_center_z: float = next_landing_edge_z - (current_length * 0.5)
 		
-		var platform_pos := Vector3(0, 0, next_center_z)
-		var label_text := "Gap: %.1f" % current_gap
+		var platform_pos := Vector3(0, next_height, next_center_z)
+		
+		# Debug Label: Show % of max power required
+		var percent_str = "%d%%" % (current_difficulty * 100)
+		var label_text := "Gap: %.1fm\n(%s Power)" % [current_gap, percent_str]
 		
 		if is_wall_run:
 			_create_platform(platform_pos, label_text, true, true)
@@ -160,6 +228,7 @@ func _generate_linear() -> void:
 				_create_obstacle(platform_pos)
 		
 		prev_jump_edge_z = next_center_z - (current_length * 0.5)
+		prev_height = next_height
 
 func _generate_along_path() -> void:
 	var curve = gym_path.curve
