@@ -156,7 +156,7 @@ func _maybe_spawn_obstacle(pos: Vector3) -> void:
 			break
 
 ## Calculates the maximum horizontal distance reachable for a given height drop/rise
-func _calculate_max_distance(height_diff: float, strafe_multiplier: float = 1.0) -> float:
+func _calculate_max_distance(height_diff: float, strafe_multiplier: float = 1.0, initial_speed: float = -1.0) -> float:
 	if not movement_config:
 		push_warning("BhopGym: No MovementConfig assigned! Using defaults.")
 		return 4.0 # Fallback
@@ -165,7 +165,7 @@ func _calculate_max_distance(height_diff: float, strafe_multiplier: float = 1.0)
 	if gravity == null: gravity = 9.8
 	
 	var jump_vel = movement_config.jump_impulse
-	var run_speed = movement_config.ground_speed
+	var run_speed = initial_speed if initial_speed > 0 else movement_config.ground_speed
 
 	# 1. Calculate time to reach peak height
 	var t_up = jump_vel / gravity

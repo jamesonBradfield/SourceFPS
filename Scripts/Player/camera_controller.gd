@@ -77,8 +77,8 @@ func update_movement_state(velocity: Vector3, ground_speed: float, is_wall_runni
 	_is_wall_running = is_wall_running
 
 
-## Set camera roll (for wall running)
-func set_roll(roll_degrees: float) -> void:
+## Apply camera roll (for wall running)
+func apply_roll(roll_degrees: float) -> void:
 	_target_roll = roll_degrees
 
 
