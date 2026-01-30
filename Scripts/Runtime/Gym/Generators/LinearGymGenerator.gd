@@ -9,7 +9,10 @@ class_name LinearGymGenerator
 @export var wall_frequency: int = 5
 @export var wall_gap_scale: float = 1.5
 
-func generate(gym: BhopGym) -> void:
+func generate(node: Node3D) -> void:
+	var gym = node as BhopGym
+	if not gym: return
+	
 	var prev_jump_edge_z: float = -(gym.platform_size.z * 0.5)
 	var prev_height: float = 0.0
 	

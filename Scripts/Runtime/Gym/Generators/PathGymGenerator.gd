@@ -8,7 +8,10 @@ class_name PathGymGenerator
 @export var wall_gap_scale: float = 1.5
 @export var platform_count: int = 20
 
-func generate(gym: BhopGym) -> void:
+func generate(node: Node3D) -> void:
+	var gym = node as BhopGym
+	if not gym: return
+	
 	if not gym.gym_path or not gym.gym_path.curve:
 		push_warning("PathGymGenerator: No Path3D or Curve3D assigned to gym!")
 		return
