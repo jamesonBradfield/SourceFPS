@@ -15,6 +15,14 @@ class_name MovementConfig
 @export var air_acceleration: float = 500.0
 @export var air_speed_limit: float = 2.0
 @export var bhop_buffer_time: float = 0.1
+@export var coyote_time: float = 0.15
+
+@export_group("Speed Caps")
+## Soft limit for speed. Exceeding this triggers drag.
+@export var soft_speed_limit: float = 12.0
+## Drag applied when exceeding soft limit (units/sec).
+@export var soft_speed_drag: float = 2.0
+
 
 @export_group("Wall Run")
 @export var wall_run_speed: float = 12.0

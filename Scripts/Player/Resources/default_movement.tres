@@ -7,5 +7,5 @@ script = ExtResource("1_script")
 ground_speed = 6.5
 stop_speed = 0.25
 jump_impulse = 5.0
-air_acceleration = 470.0
-air_speed_limit = 3.0
+air_acceleration = 100.0
+bhop_buffer_time = 0.15

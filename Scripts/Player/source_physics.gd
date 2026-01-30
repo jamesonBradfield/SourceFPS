@@ -56,6 +56,25 @@ static func apply_friction(current_velocity: Vector3, stop_speed: float, frictio
 		current_velocity.z * new_speed
 	)
 
+## Applies a soft speed limit to the horizontal velocity.
+## If speed > limit, applies drag to bring it down.
+static func apply_soft_cap(current_velocity: Vector3, limit: float, drag: float, delta: float) -> Vector3:
+	var velocity_horizontal := Vector3(current_velocity.x, 0, current_velocity.z)
+	var speed := velocity_horizontal.length()
+	
+	if speed <= limit:
+		return current_velocity
+	
+	# Move speed towards limit
+	var new_speed := move_toward(speed, limit, drag * delta)
+	var scale := new_speed / speed
+	
+	return Vector3(
+		current_velocity.x * scale,
+		current_velocity.y,
+		current_velocity.z * scale
+	)
+
 ## Returns the global gravity vector from project settings.
 static func get_gravity_vector() -> Vector3:
 	return Vector3.DOWN * ProjectSettings.get_setting("physics/3d/default_gravity")

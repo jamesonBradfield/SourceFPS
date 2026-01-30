@@ -26,9 +26,51 @@ var _ground_speed: float = 6.0  ## Baseline for FOV scaling
 var _is_wall_running: bool = false
 
 
+@export_group("Visual Aids")
+@export var crosshair_enabled: bool = true:
+	set(v):
+		crosshair_enabled = v
+		if _crosshair_node: _crosshair_node.visible = v
+
+@export var vignette_enabled: bool = true:
+	set(v):
+		vignette_enabled = v
+		if _vignette_node: _vignette_node.visible = v
+
+var _crosshair_node: Control
+var _vignette_node: ColorRect
+
 func _ready() -> void:
 	if not camera:
 		push_warning("CameraController: No Camera3D child found at $Camera3D")
+	
+	_setup_visual_aids()
+
+func _setup_visual_aids() -> void:
+	# Add HUD Layer
+	var hud_layer = CanvasLayer.new()
+	hud_layer.name = "HUD"
+	add_child(hud_layer)
+	
+	# Vignette
+	_vignette_node = ColorRect.new()
+	_vignette_node.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette_node.visible = vignette_enabled
+	_vignette_node.color = Color(0, 0, 0, 0) # Transparent base
+	# Load vignette shader material
+	var mat = ShaderMaterial.new()
+	mat.shader = load("res://Scripts/UI/Components/vignette.gdshader")
+	_vignette_node.material = mat
+	hud_layer.add_child(_vignette_node)
+	
+	# Crosshair
+	_crosshair_node = Control.new()
+	_crosshair_node.set_anchors_preset(Control.PRESET_CENTER)
+	_crosshair_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair_node.visible = crosshair_enabled
+	_crosshair_node.set_script(load("res://Scripts/UI/Components/Crosshair.gd"))
+	hud_layer.add_child(_crosshair_node)
 
 
 func _process(delta: float) -> void:

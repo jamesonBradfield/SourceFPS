@@ -23,6 +23,7 @@ var metrics_logger: MetricsLogger
 
 var _current_state: State = State.GROUND
 var _jump_buffer_timer: float = 0.0
+var _coyote_timer: float = 0.0
 var _move_input: Vector2 = Vector2.ZERO
 var _look_input: Vector2 = Vector2.ZERO
 var _wish_dir: Vector3 = Vector3.ZERO
@@ -69,6 +70,19 @@ var air_speed_limit: float:
 var bhop_buffer_time: float:
 	get: return movement_config.bhop_buffer_time if movement_config else 0.1
 	set(v): if movement_config: movement_config.bhop_buffer_time = v
+
+var coyote_time: float:
+	get: return movement_config.coyote_time if movement_config else 0.15
+	set(v): if movement_config: movement_config.coyote_time = v
+
+var soft_speed_limit: float:
+	get: return movement_config.soft_speed_limit if movement_config else 12.0
+	set(v): if movement_config: movement_config.soft_speed_limit = v
+
+var soft_speed_drag: float:
+	get: return movement_config.soft_speed_drag if movement_config else 2.0
+	set(v): if movement_config: movement_config.soft_speed_drag = v
+
 
 var wall_run_speed: float:
 	get: return movement_config.wall_run_speed if movement_config else 12.0
@@ -169,7 +183,13 @@ func _physics_process(delta: float) -> void:
 	_wish_dir = (transform.basis * Vector3(_move_input.x, 0, _move_input.y)).normalized()
 	_jump_buffer_timer = maxf(_jump_buffer_timer - delta, 0.0)
 	
+	if is_on_floor():
+		_coyote_timer = coyote_time
+	else:
+		_coyote_timer = maxf(_coyote_timer - delta, 0.0)
+	
 	_handle_state_transitions(delta)
+
 	
 	match _current_state:
 		State.GROUND:
@@ -262,11 +282,19 @@ func _handle_ground_physics(delta: float) -> void:
 
 
 func _handle_air_physics(delta: float) -> void:
+	# Coyote Jump
+	if _coyote_timer > 0 and _jump_buffer_timer > 0:
+		_perform_jump()
+		return
+
 	if not is_on_floor():
 		velocity += SourcePhysics.get_gravity_vector() * delta
 	
 	# DELEGATE TO SOURCEPHYSICS
 	velocity = SourcePhysics.accelerate(velocity, _wish_dir, air_speed_limit, air_acceleration, delta)
+	
+	# Soft Speed Cap (prevents infinite bhop acceleration)
+	velocity = SourcePhysics.apply_soft_cap(velocity, soft_speed_limit, soft_speed_drag, delta)
 
 
 func _check_wall_run_entry() -> bool:
@@ -437,6 +465,7 @@ func _handle_mantle_physics(delta: float) -> void:
 
 func _perform_jump() -> void:
 	velocity.y = jump_impulse
+	_coyote_timer = 0.0 # Prevent double coyote jumps
 	jumped.emit(global_position)
 	
 	var h_speed := Vector3(velocity.x, 0, velocity.z).length()

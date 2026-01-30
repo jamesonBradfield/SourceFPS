@@ -34,3 +34,8 @@ func _on_body_entered(body: Node3D) -> void:
 		if sound_restart:
 			_audio.stream = sound_restart
 			_audio.play()
+		
+		# Notify PhysicsTweaker for A/B Tuning
+		var tweaker = get_tree().root.find_child("PhysicsTweaker", true, false)
+		if tweaker and tweaker.has_method("notify_reset"):
+			tweaker.notify_reset()
