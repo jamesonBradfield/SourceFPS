@@ -90,8 +90,8 @@ extends Node3D
 
 @export_group("Debug & Configuration")
 @export var show_labels: bool = true
-@export var gym_generator: Resource
-@export var gym_obstacles: Array[Resource]
+@export var gym_generator: BhopGymGenerator
+@export var gym_obstacles: Array[BhopGymObstacle]
 @export var gym_path: Path3D # Optional path for curve generation
 
 # Private RNG to ensure deterministic rebuilds
