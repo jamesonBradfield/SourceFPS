@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MovementConfig" load_steps=2 format=3 uid="uid://c3anq2mp0uwqt"]
+
+[ext_resource type="Script" uid="uid://clatdotkppqav" path="res://Scripts/Player/Resources/movement_config.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+ground_speed = 5.5
+stop_speed = 1.0
+jump_impulse = 5.0
+air_acceleration = 470.0
+air_speed_limit = 1.7

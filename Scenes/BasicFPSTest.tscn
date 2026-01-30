@@ -1,16 +1,12 @@
-[gd_scene load_steps=22 format=3 uid="uid://wxpr0iska4jk"]
+[gd_scene load_steps=18 format=3 uid="uid://wxpr0iska4jk"]
 
 [ext_resource type="Texture2D" uid="uid://c4xgaxtl5biyi" path="res://PrototypeTextures/Dark/texture_01.png" id="1_n6458"]
-[ext_resource type="AudioStream" uid="uid://3px8t2owfy02" path="res://Sounds/76187__movingplaid__concrete_step_1.wav" id="2_62b5k"]
-[ext_resource type="Script" uid="uid://blalby0ro23ye" path="res://Scripts/BhopGym.gd" id="2_e73up"]
+[ext_resource type="Script" uid="uid://blalby0ro23ye" path="res://Scripts/Runtime/BhopGym.gd" id="2_e73up"]
 [ext_resource type="PackedScene" uid="uid://hjc8hw2a28wl" path="res://Scenes/FPSController.tscn" id="2_gdbps"]
-[ext_resource type="AudioStream" uid="uid://c2xpqw8mm66xo" path="res://Sounds/407957__judith136__28.wav" id="3_cje0f"]
-[ext_resource type="Script" uid="uid://23qurpxr82dm" path="res://Scripts/PhysicsTweaker.gd" id="3_e73up"]
-[ext_resource type="AudioStream" uid="uid://f332eutlmoag" path="res://Sounds/667295__pekena_larva__voc_male_land_01.wav" id="4_amepu"]
-[ext_resource type="Script" uid="uid://c7g4pe3b4ji5v" path="res://Scripts/PlayerResetZone.gd" id="5_5t4sm"]
-[ext_resource type="AudioStream" uid="uid://dpy3qdp8uc5cl" path="res://Sounds/384650__morganpurkis__metal-footstep-1.wav" id="5_okj8f"]
-[ext_resource type="Script" uid="uid://caorfei4hefij" path="res://Scripts/ReplayManager.gd" id="6_replay"]
-[ext_resource type="Script" path="res://Scripts/NieceRandomizer.gd" id="7_niece"]
+[ext_resource type="Script" uid="uid://23qurpxr82dm" path="res://Scripts/UI/PhysicsTweaker.gd" id="3_e73up"]
+[ext_resource type="Script" uid="uid://c7g4pe3b4ji5v" path="res://Scripts/Runtime/PlayerResetZone.gd" id="5_5t4sm"]
+[ext_resource type="Script" uid="uid://caorfei4hefij" path="res://Scripts/Logging/ReplayManager.gd" id="6_replay"]
+[ext_resource type="Script" uid="uid://ckvrueqbtwo1x" path="res://Scripts/Logging/NieceRandomizer.gd" id="7_niece"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ulwki"]
 albedo_texture = ExtResource("1_n6458")
@@ -29,39 +25,27 @@ sky = SubResource("Sky_e73up")
 tonemap_mode = 2
 glow_enabled = true
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_62b5k"]
-bg_color = Color(0.3, 0.3, 0.3, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pq7gy"]
+bg_color = Color(0.15, 0.15, 0.15, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cje0f"]
-bg_color = Color(0.2, 0.2, 0.2, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1q84a"]
+bg_color = Color(0.1, 0.1, 0.1, 1)
+border_width_bottom = 2
+border_color = Color(0, 0.8, 1, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_amepu"]
-bg_color = Color(0, 0.6, 0.8, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_okj8f"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_epj18"]
 bg_color = Color(0.05, 0.05, 0.05, 0.9)
 corner_radius_top_left = 10
 corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 8
 
-[sub_resource type="Theme" id="Theme_cg37g"]
-Button/styles/hover = SubResource("StyleBoxFlat_62b5k")
-Button/styles/normal = SubResource("StyleBoxFlat_cje0f")
-Button/styles/pressed = SubResource("StyleBoxFlat_amepu")
-Panel/styles/panel = SubResource("StyleBoxFlat_okj8f")
+[sub_resource type="Theme" id="Theme_kwx5o"]
+Button/styles/normal = SubResource("StyleBoxFlat_pq7gy")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_1q84a")
+Panel/styles/panel = SubResource("StyleBoxFlat_epj18")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ulwki"]
 size = Vector3(591.30853, 66.72412, 1081.3394)
@@ -99,16 +83,7 @@ shadow_enabled = true
 
 [node name="FpsController" parent="." groups=["player"] instance=ExtResource("2_gdbps")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.55895114, 0)
-ground_speed = 5.5
-stop_speed = 1.0
-jump_impulse = 5.0
-air_acceleration = 470.0
-air_speed_limit = 1.7
 auto_jump = 2
-sound_footstep = ExtResource("2_62b5k")
-sound_jump = ExtResource("3_cje0f")
-sound_land = ExtResource("4_amepu")
-sound_bhop = ExtResource("5_okj8f")
 
 [node name="BhopGym" type="Node3D" parent="." node_paths=PackedStringArray("gym_path")]
 process_mode = 3
@@ -121,10 +96,9 @@ platform_material = SubResource("StandardMaterial3D_ulwki")
 wall_frequency = 6
 wall_length = 15.0
 wall_height = 25.0
-obstacle_chance = 0.25
-obstacle_variety = 6
-gym_path = NodePath("../Path3D")
 wall_gap_scale = 0.2
+obstacle_chance = 0.25
+gym_path = NodePath("../Path3D")
 
 [node name="@Node3D@32013" type="Node3D" parent="BhopGym"]
 
@@ -449,7 +423,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme = SubResource("Theme_cg37g")
+theme = SubResource("Theme_kwx5o")
 script = ExtResource("3_e73up")
 
 [node name="Area3D" type="Area3D" parent="."]
@@ -512,8 +486,8 @@ anchor_bottom = 1.0
 offset_top = -120.0
 grow_horizontal = 2
 grow_vertical = 0
-alignment = 1
 theme_override_constants/separation = 30
+alignment = 1
 
 [node name="Up" type="Button" parent="NieceRandomizer/FeedbackUI/Panel/HBoxContainer"]
 custom_minimum_size = Vector2(100, 80)

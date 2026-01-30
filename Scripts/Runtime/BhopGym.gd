@@ -327,7 +327,7 @@ func _create_obstacle_transformed(tf: Transform3D) -> void:
 			col.shape = BoxShape3D.new()
 			col.shape.size = mesh.mesh.size
 			plat.add_child(col)
-			plat.set_script(load("res://Scripts/MovingPlatform.gd"))
+			plat.set_script(load("res://Scripts/Runtime/MovingPlatform.gd"))
 			plat.axis = Vector3.RIGHT if _rng.randf() < 0.5 else Vector3.UP
 			plat.distance = 3.0
 			anchor.add_child(plat)
@@ -349,7 +349,7 @@ func _create_obstacle_transformed(tf: Transform3D) -> void:
 			acol.shape = BoxShape3D.new()
 			acol.shape.size = obs.size + Vector3(0, 0.5, 0) # Higher trigger
 			area.add_child(acol)
-			area.set_script(load("res://Scripts/BoostPad.gd"))
+			area.set_script(load("res://Scripts/Runtime/BoostPad.gd"))
 			area.position = obs.position
 			anchor.add_child(area)
 			if Engine.is_editor_hint():

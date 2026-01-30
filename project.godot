@@ -15,13 +15,13 @@ run/main_scene="uid://wxpr0iska4jk"
 config/features=PackedStringArray("4.5", "Forward Plus")
 config/icon="res://icon.svg"
 
-[display]
-
-window/size/mode=3
-
 [debug_draw_3d]
 
 settings/addon_root_folder="res://addons/debug_draw_3d"
+
+[display]
+
+window/size/mode=3
 
 [editor_plugins]
 

@@ -1,28 +1,59 @@
 # SCRIPTS KNOWLEDGE BASE
 
 ## OVERVIEW
-Core logic for movement physics, procedural level generation, and metrics collection.
+Core logic for movement physics, procedural level generation, metrics collection, and runtime tuning.
+Organized into domain-specific subfolders with Resource-based configuration.
 
 ## STRUCTURE
-- `fps_controller.gd`: Main character logic (Quake physics, states: GROUND, AIR, WALL_RUN, MANTLE).
-- `BhopGym.gd`: Procedural gym generator using deterministic seeding and @tool guards.
-- `MetricsLogger.gd`: Threaded CSV logging system for high-frequency physics data.
-- `PhysicsTweaker.gd`: Runtime UI for live parameter tuning and configuration management.
-- `ReplayManager.gd`: Playback engine for CSV-based movement replays.
-- `BoostPad.gd` / `MovingPlatform.gd`: Gameplay obstacles loaded dynamically by BhopGym.
+```
+Scripts/
+├── Player/                   # Player-specific components
+│   ├── fps_controller.gd     # Core physics (Quake-style acceleration)
+│   ├── camera_controller.gd  # FOV, pitch, roll effects
+│   ├── audio_manager.gd      # Polyphonic audio pool
+│   └── Resources/
+│       ├── movement_config.gd    # MovementConfig Resource class
+│       └── player_audio_config.gd # PlayerAudioConfig Resource class
+│
+├── Runtime/                  # Level & gameplay elements
+│   ├── BhopGym.gd           # Procedural gym generator (@tool)
+│   ├── BoostPad.gd          # Speed boost Area3D
+│   ├── MovingPlatform.gd    # Oscillating platform
+│   └── PlayerResetZone.gd   # Death/reset trigger
+│
+├── Logging/                  # Data & feedback systems
+│   ├── MetricsLogger.gd     # Threaded CSV logging
+│   ├── ReplayManager.gd     # Ghost playback engine
+│   └── NieceRandomizer.gd   # Feedback-based auto-tuner
+│
+└── UI/
+    └── PhysicsTweaker.gd    # Runtime parameter editor
+```
 
 ## WHERE TO LOOK
-- **Physics Tuning**: `fps_controller.gd` (Movement Parameters group).
-- **Procedural Logic**: `BhopGym.gd` (Obstacle generation logic).
-- **Data Pipeline**: `MetricsLogger.gd` (Threading/I/O) and `ReplayManager.gd` (Parsing).
+| Task | Location |
+|------|----------|
+| Physics Tuning | `Player/fps_controller.gd` or `Player/Resources/movement_config.gd` |
+| Camera Effects | `Player/camera_controller.gd` |
+| Audio Playback | `Player/audio_manager.gd` + `Player/Resources/player_audio_config.gd` |
+| Procedural Levels | `Runtime/BhopGym.gd` |
+| Data Pipeline | `Logging/MetricsLogger.gd`, `Logging/ReplayManager.gd` |
+| Runtime UI | `UI/PhysicsTweaker.gd` |
+
+## RESOURCES
+Resources enable swappable configurations without code changes:
+- **MovementConfig**: Ground/air/wall physics parameters. Swap presets like "Quake" vs "Titanfall".
+- **PlayerAudioConfig**: Sound assets + timing. Swap surface-specific audio packs.
 
 ## CONVENTIONS
-- **Signal Naming**: Use past-tense for events (`landed`, `jumped`, `successful_bhop`).
-- **State Machines**: Use `enum State` and `match` statements for physics branching.
-- **Parameter Grouping**: Use `@export_group` to organize tuning parameters in the inspector.
-- **Dynamic Loading**: Use `load()` for obstacles in `BhopGym.gd` to avoid circular dependencies.
+- **Signal Naming**: Past-tense for events (`landed`, `jumped`, `successful_bhop`).
+- **State Machines**: `enum State` + `match` for physics branching.
+- **Parameter Grouping**: `@export_group` for inspector organization.
+- **Dynamic Loading**: `load("res://Scripts/Runtime/...")` for obstacle scripts.
+- **Component Delegation**: fps_controller delegates to camera_controller and audio_manager.
 
 ## ANTI-PATTERNS
-- **Momentum Clamping**: NEVER set `velocity` directly during wall transitions; use `maxf(current, target)` to preserve speed.
-- **Blocking I/O**: DO NOT perform file writes in `_physics_process`; use the `MetricsLogger` thread.
-- **Nesting**: Avoid nesting > 2 levels; use guard clauses in physics calculation loops.
+- **Momentum Clamping**: NEVER set `velocity` directly during transitions; use `maxf(current, target)`.
+- **Blocking I/O**: DO NOT file write in `_physics_process`; use MetricsLogger thread.
+- **Deep Nesting**: Max 2 levels; use guard clauses.
+- **Hardcoded Paths**: Use Resource exports, not inline audio/config values.

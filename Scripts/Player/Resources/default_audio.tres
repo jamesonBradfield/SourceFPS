@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlayerAudioConfig" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Player/Resources/player_audio_config.gd" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://3px8t2owfy02" path="res://Sounds/76187__movingplaid__concrete_step_1.wav" id="2_step"]
+[ext_resource type="AudioStream" uid="uid://c2xpqw8mm66xo" path="res://Sounds/407957__judith136__28.wav" id="3_jump"]
+[ext_resource type="AudioStream" uid="uid://f332eutlmoag" path="res://Sounds/667295__pekena_larva__voc_male_land_01.wav" id="4_land"]
+[ext_resource type="AudioStream" uid="uid://dpy3qdp8uc5cl" path="res://Sounds/384650__morganpurkis__metal-footstep-1.wav" id="5_bhop"]
+
+[resource]
+script = ExtResource("1_script")
+footstep = ExtResource("2_step")
+jump = ExtResource("3_jump")
+land = ExtResource("4_land")
+bhop_success = ExtResource("5_bhop")
+volume_db = -10.0
+footstep_pitch_base = 1.0
+footstep_pitch_variance = 0.2
+bhop_pitch_scale = 0.05
+step_distance = 2.5
