@@ -11,7 +11,7 @@ class_name LinearGymGenerator
 
 @export_group("Momentum Simulation")
 @export var simulate_momentum: bool = true
-@export var momentum_gain_per_jump: float = 0.8 ## Speed gained per jump with good strafing
+@export_range(0.0, 1.0) var strafe_efficiency: float = 0.8 ## 1.0 = Perfect Bot, 0.7 = Good Player
 @export var max_momentum_speed: float = 18.0 ## Max speed the generator expects the player to reach
 
 func generate(node: Node3D) -> void:
@@ -33,6 +33,9 @@ func generate(node: Node3D) -> void:
 		var height_diff = next_height - prev_height
 		
 		# Solve for Max Distance based on current simulated speed
+		# NOTE: strafe_power is now redundant if we use simulated speed? 
+		# Or maybe strafe_power represents the "single jump" reach extension.
+		# Let's keep using it as a "reach multiplier" for the gap calculation itself.
 		var max_dist = gym._calculate_max_distance(height_diff, strafe_power, current_expected_speed)
 		var current_gap = max_dist * current_difficulty
 		current_gap += gym._rng.randf_range(-0.5, 0.5)
@@ -58,7 +61,9 @@ func generate(node: Node3D) -> void:
 			gym._create_platform(platform_pos, label_text)
 			gym._maybe_spawn_obstacle(platform_pos)
 			if simulate_momentum:
-				current_expected_speed = minf(current_expected_speed + momentum_gain_per_jump, max_momentum_speed)
+				# Calculate EXACT gain based on physics config
+				var gain = gym.predict_jump_speed_gain(current_expected_speed, strafe_efficiency)
+				current_expected_speed = minf(current_expected_speed + gain, max_momentum_speed)
 		
 		prev_jump_edge_z = next_center_z - (current_length * 0.5)
 		prev_height = next_height

@@ -10,7 +10,7 @@ class_name PathGymGenerator
 
 @export_group("Momentum Simulation")
 @export var simulate_momentum: bool = true
-@export var momentum_gain_per_jump: float = 0.8
+@export_range(0.0, 1.0) var strafe_efficiency: float = 0.8
 @export var max_momentum_speed: float = 18.0
 
 func generate(node: Node3D) -> void:
@@ -65,6 +65,7 @@ func generate(node: Node3D) -> void:
 			gym._create_platform_transformed(transform, label_text)
 			gym._maybe_spawn_obstacle(pos)
 			if simulate_momentum:
-				current_expected_speed = minf(current_expected_speed + momentum_gain_per_jump, max_momentum_speed)
+				var gain = gym.predict_jump_speed_gain(current_expected_speed, strafe_efficiency)
+				current_expected_speed = minf(current_expected_speed + gain, max_momentum_speed)
 				
 		current_offset += (current_length * 0.5)

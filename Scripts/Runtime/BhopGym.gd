@@ -188,6 +188,46 @@ func _calculate_max_distance(height_diff: float, strafe_multiplier: float = 1.0,
 	# 4. Return distance
 	return (run_speed * strafe_multiplier) * total_air_time
 
+## Simulates a physics-perfect air strafe to determine expected speed gain per jump.
+## Uses a simulation loop with SourcePhysics to be accurate to the config settings.
+func predict_jump_speed_gain(current_speed: float, strafe_efficiency: float = 1.0) -> float:
+	if not movement_config: return 0.0
+	
+	var gravity = ProjectSettings.get_setting("physics/3d/default_gravity")
+	if gravity == null: gravity = 9.8
+	
+	var jump_vel = movement_config.jump_impulse
+	var air_time = (2.0 * jump_vel) / gravity
+	
+	# Simulation parameters
+	var dt = 1.0 / 60.0 # Simulate at 60 FPS
+	var steps = int(air_time / dt)
+	var velocity = Vector3(current_speed, 0, 0)
+	
+	# Perfect strafe simulation:
+	# Assume player is turning at an optimal rate or 90 degrees?
+	# Simple approximation: Optimal strafing keeps 'wish_dir' perpendicular to velocity?
+	# But SourcePhysics adds speed based on projection. 
+	# If we just simulate "optimal input" where we always add max accel:
+	
+	var accel = movement_config.air_acceleration
+	var limit = movement_config.air_speed_limit
+	
+	for i in range(steps):
+		# Optimal strafe direction: Perpendicular to current velocity
+		# This ensures dot product is 0, allowing full acceleration up to 'limit'
+		var wish_dir = velocity.cross(Vector3.UP).normalized()
+		# Or -velocity.cross... doesn't matter for magnitude
+		
+		# Apply physics (we only care about horizontal for speed gain)
+		velocity = SourcePhysics.accelerate(velocity, wish_dir, limit, accel, dt)
+	
+	# Raw gain from perfect perpendicular strafing
+	var raw_gain = velocity.length() - current_speed
+	
+	# Apply efficiency factor (Human error, imperfect turning)
+	return raw_gain * strafe_efficiency
+
 func _generate_linear() -> void:
 	var prev_jump_edge_z: float = -(platform_size.z * 0.5)
 	var prev_height: float = 0.0
