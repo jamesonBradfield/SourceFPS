@@ -69,7 +69,11 @@ func _ready() -> void:
 	# Setup InputHandler
 	input_handler = InputHandler.new()
 	input_handler.name = "InputHandler"
+	# CRITICAL: Forward the stored device ID (set before _ready by NetworkManager)
+	input_handler.input_device_id = input_device_id
 	add_child(input_handler)
+	
+	print("[FPSController] Ready with input_device_id: %d" % input_device_id)
 	
 	# Networking Authority Setup
 	var peer_id = name.to_int()
@@ -151,6 +155,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	_handle_pause_toggle(event)
 
 func _handle_pause_toggle(event: InputEvent) -> void:
+	# Filter by device: reject joypad events from wrong controller
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if input_device_id >= 0 and event.device != input_device_id:
+			return
+		if input_device_id == -1:  # Keyboard-only player ignores all joypad
+			return
+	
 	if event.is_action_pressed("escape"):
 		# Toggle Pause (Local only, does not freeze physics/network)
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:

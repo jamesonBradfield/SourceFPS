@@ -82,24 +82,17 @@ func _spawn_player_node(data: Variant) -> Node:
 	player.name = str(id)
 	player.set_multiplayer_authority(id)
 	
-	# Input Assignment for Local Testing
-	# Note: In a real decoupled system, InputDevice management might be separate.
+	# Input Assignment - Use the device claimed in the Main Menu
+	# This ensures each instance uses only its claimed controller.
 	if id == multiplayer.get_unique_id():
-		# Local player - assign explicit input device
-		var joys := Input.get_connected_joypads()
-		if joys.size() > 0:
-			# First connected controller
-			player.input_device_id = joys[0]
+		# Local player - use the device that was claimed via "Press to Join"
+		if Global.has_claimed_device():
+			player.input_device_id = Global.claimed_device_id
+			print("[NetworkManager] Local player using claimed device: %d" % Global.claimed_device_id)
 		else:
-			# Keyboard/Mouse only (no joystick input)
+			# Fallback if somehow no device was claimed (shouldn't happen)
+			push_warning("[NetworkManager] No device claimed! Defaulting to keyboard (-1)")
 			player.input_device_id = -1
-		
-		# Optional: For local multi-instance testing, offset device by peer index.
-		# Enables: Host -> Device 0, Client -> Device 1, etc.
-		# Uncomment to test split inputs across multiple Godot instances:
-		# var peer_index := _get_peer_index(id)
-		# if peer_index >= 0 and peer_index < joys.size():
-		#     player.input_device_id = joys[peer_index]
 	else:
 		# Remote player - disable local input entirely
 		# Authority check in fps_controller handles this, but -2 acts as sentinel
@@ -113,12 +106,3 @@ func _spawn_player_node(data: Variant) -> Node:
 		player.position = Vector3(0, 2, 0)
 	
 	return player
-
-## Returns 0-based index of this peer (Host=0, First Client=1, etc.)
-## Useful for local multi-instance testing with device offset.
-func _get_peer_index(peer_id: int) -> int:
-	if not multiplayer.is_server():
-		return 1 # Client is always index 1 in simple 2-player test
-	var peers := multiplayer.get_peers()
-	peers.sort()
-	return peers.find(peer_id) + 1 if peer_id != 1 else 0

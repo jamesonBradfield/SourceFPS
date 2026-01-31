@@ -74,11 +74,45 @@ func _ready() -> void:
 	
 	_find_references()
 	
+	# If no player found yet (Join client), retry when nodes are added
+	if not player:
+		get_tree().node_added.connect(_on_node_added)
+	
 	if player:
 		_store_defaults()
 		_update_ui_values()
 
+
+func _on_node_added(node: Node) -> void:
+	# Check if it's a player node (authority may not be set yet)
+	if not node.is_in_group("player"):
+		return
+	
+	# Wait a frame for authority to be set
+	await get_tree().process_frame
+	
+	if node.is_multiplayer_authority():
+		if get_tree().node_added.is_connected(_on_node_added):
+			get_tree().node_added.disconnect(_on_node_added)
+		_find_references()
+		if player:
+			_store_defaults()
+			_update_ui_values()
+			print("[PhysicsTweaker] Found local player (late): %s" % player.name)
+
 func _input(event: InputEvent) -> void:
+	# Filter joypad events by claimed device (prevents cross-instance input bleed)
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var claimed := Global.claimed_device_id
+		if claimed == -1:
+			# Keyboard-only player: consume and ignore all joypad input
+			get_viewport().set_input_as_handled()
+			return
+		if claimed >= 0 and event.device != claimed:
+			# Wrong controller: consume and ignore
+			get_viewport().set_input_as_handled()
+			return
+	
 	# Input Device Detection
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		if not _using_gamepad:
