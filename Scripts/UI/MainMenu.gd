@@ -28,6 +28,21 @@ func _ready() -> void:
 		_show_menu()
 	else:
 		_show_claim_prompt()
+	
+	_handle_auto_launch()
+
+
+func _handle_auto_launch() -> void:
+	var args := OS.get_cmdline_args()
+	if "--host" in args:
+		print("[MainMenu] Auto-hosting...")
+		Global.should_host = true
+		_start_game()
+	elif "--join" in args:
+		print("[MainMenu] Auto-joining...")
+		Global.should_host = false
+		Global.join_address = "127.0.0.1"
+		_start_game()
 
 
 func _show_claim_prompt() -> void:

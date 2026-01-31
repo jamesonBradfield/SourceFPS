@@ -30,7 +30,7 @@ enum State { GROUND, AIR, WALL_RUN, CLAMBER }
 @export var auto_jump: int = 0: 
 	set(value):
 		auto_jump = value
-		if input_handler: input_handler.set("auto_jump", value)
+		if input_handler: input_handler.auto_jump = value
 
 # --- COMPONENT REFERENCES ---
 @onready var head: Node3D = $Head
@@ -42,11 +42,6 @@ enum State { GROUND, AIR, WALL_RUN, CLAMBER }
 # --- NEW COMPONENTS ---
 var input_handler: InputHandler
 @export var command_override: UserCmd
-@export var network_sync: MultiplayerSynchronizer
-
-# --- NETWORK STATE (Shadow State) ---
-@export var _network_pos: Vector3
-@export var _network_vel: Vector3
 
 # --- STATE VARIABLES ---
 var _current_state: State = State.GROUND
@@ -178,11 +173,10 @@ func _process(delta: float) -> void:
 
 # --- PHYSICS PIPELINE ---
 func _physics_process(delta: float) -> void:
-	# 1. Authority Check
+	# 1. Authority Check - Remote players use Godot's built-in sync + interpolation
 	if not is_multiplayer_authority():
-		_process_net_interpolation(delta)
 		return
-
+	
 	# 2. Input Fetch
 	var cmd: UserCmd
 	
@@ -197,18 +191,6 @@ func _physics_process(delta: float) -> void:
 	
 	# 3. Physics Step
 	_run_physics_step(cmd, delta)
-	
-	# 4. Network Sync
-	_network_pos = global_position
-	_network_vel = velocity
-# this is to remove the jitter of (unevenly spaced network events), we need to interpolate this "visual representation" because sometimes the network sends a snapshot out of sync, it can't be relied upon.
-# complex interps use bezier curves for better visuals of "player dummies" but this essentially turns a teleporting mess into a smooth movement.
-func _process_net_interpolation(delta: float) -> void:
-	# Simple linear interpolation for remote peers
-	# In a real production environment, use a jitter buffer or snapshot interpolation
-	global_position = global_position.lerp(_network_pos, 20.0 * delta)
-	# Velocity is synced for visuals (animation trees etc), not physics integration
-	velocity = velocity.lerp(_network_vel, 20.0 * delta)
 
 func _run_physics_step(cmd: UserCmd, delta: float) -> void:
 	# Apply Look Angles
@@ -221,27 +203,37 @@ func _run_physics_step(cmd: UserCmd, delta: float) -> void:
 	_process_timers(delta)
 	_process_gravity(delta)
 	
-	# 3. State Execution (Guard Clauses)
-	# Use derived jump pressed state? Or pass it?
-	# We'll use cmd.jump vs _prev_jump_state inside the handlers or calculate here.
-	# For cleaner code, we check here:
-	# I understand these are mutually exclusive, but it took a bit, we need to explicitly state in the above comment that or else someone might refactor in a lapse of judgement and end up parsing wallrunning while grounded.	
+	# 3. Jump Logic (Input Pre-processing)
+	var jump_just_pressed = cmd.jump and not _prev_jump_state
+	if jump_just_pressed:
+		_jump_buffer_timer = movement_config.bhop_buffer_time
+	
+	var want_jump = false
+	match auto_jump:
+		1: # HOLD
+			want_jump = cmd.jump
+		2: # ALWAYS
+			want_jump = true
+		_: # OFF
+			want_jump = jump_just_pressed
+	
+	# 4. State Execution (Guard Clauses)
 	if _try_handle_clamber(delta, cmd): 
 		_finalize_frame(delta, cmd)
 		return
 		
-	if _try_handle_wall_run(delta, cmd):
+	if _try_handle_wall_run(delta, cmd, want_jump):
 		_finalize_frame(delta, cmd)
 		return
 		
-	if _try_handle_ground_movement(delta, cmd):
+	if _try_handle_ground_movement(delta, cmd, want_jump):
 		_finalize_frame(delta, cmd)
 		return
 	
-	# 4. Fallback (Air Movement) this fallback makes sense, but seems like a messy workaround that will break if we decide on more complex air logic.
-	_handle_air_movement(delta, cmd)
+	# 5. Fallback (Air Movement)
+	_handle_air_movement(delta, cmd, want_jump)
 	
-	# 5. Final Integration
+	# 6. Final Integration
 	_finalize_frame(delta, cmd)
 
 func _finalize_frame(delta: float, cmd: UserCmd) -> void:
@@ -437,7 +429,7 @@ func _check_wall_run_sustain(cmd: UserCmd) -> bool:
 	_wall_run_normal = wall_normal
 	return true
 
-func _try_handle_wall_run(delta: float, cmd: UserCmd) -> bool:
+func _try_handle_wall_run(delta: float, cmd: UserCmd, want_jump: bool) -> bool:
 	# Check Entry
 	if _current_state != State.WALL_RUN and not is_on_floor():
 		var result = can_enter_wall_run(cmd)
@@ -453,9 +445,8 @@ func _try_handle_wall_run(delta: float, cmd: UserCmd) -> bool:
 			_transition_to(State.AIR)
 			return false
 		
-		# Wall Jump (Press Only)
-		var jump_pressed = cmd.jump and not _prev_jump_state
-		if jump_pressed:
+		# Wall Jump
+		if want_jump:
 			_perform_wall_jump(_wall_run_normal)
 			_transition_to(State.AIR)
 			return true
@@ -481,17 +472,16 @@ func _execute_wall_run(delta: float, cmd: UserCmd) -> void:
 	velocity = SourcePhysics.accelerate(velocity, wall_tangent, movement_config.wall_run_speed, movement_config.ground_acceleration, delta)
 
 # --- GROUND MOVEMENT ---
-func _try_handle_ground_movement(delta: float, cmd: UserCmd) -> bool:
+func _try_handle_ground_movement(delta: float, cmd: UserCmd, want_jump: bool) -> bool:
 	if is_on_floor():
 		if _current_state != State.GROUND:
 			_transition_to(State.GROUND)
 			
 		# Check Jump
-		var jump_pressed = cmd.jump and not _prev_jump_state
-		if jump_pressed or _jump_buffer_timer > 0:
+		if want_jump or _jump_buffer_timer > 0:
 			_perform_jump()
 			_transition_to(State.AIR)
-			_handle_air_movement(delta, cmd)
+			_handle_air_movement(delta, cmd, want_jump)
 			return true
 			
 		# Execute Ground Physics
@@ -503,13 +493,12 @@ func _try_handle_ground_movement(delta: float, cmd: UserCmd) -> bool:
 	return false
 
 # --- AIR MOVEMENT ---
-func _handle_air_movement(delta: float, cmd: UserCmd) -> void:
+func _handle_air_movement(delta: float, cmd: UserCmd, want_jump: bool) -> void:
 	if _current_state != State.AIR:
 		_transition_to(State.AIR)
 		
 	# Coyote Jump
-	var jump_pressed = cmd.jump and not _prev_jump_state
-	if _coyote_timer > 0 and (jump_pressed or _jump_buffer_timer > 0):
+	if _coyote_timer > 0 and (want_jump or _jump_buffer_timer > 0):
 		_perform_jump()
 	
 	# Crucial: using cmd.wish_dir

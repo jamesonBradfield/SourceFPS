@@ -17,6 +17,9 @@ func _ready() -> void:
 	add_child(_audio)
 
 func _on_body_entered(body: Node3D) -> void:
+	# Only trigger for local player (Authority)
+	if not body.is_multiplayer_authority(): return
+	
 	if body.is_in_group("player") or body.name == "FPSController":
 		var death_pos = body.global_position
 		

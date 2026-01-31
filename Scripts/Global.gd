@@ -30,6 +30,18 @@ var selected_input_device: int:
 func _ready() -> void:
 	# Listen for controller disconnections
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	_handle_auto_claim()
+
+
+func _handle_auto_claim() -> void:
+	var args := OS.get_cmdline_args()
+	if "--claim-keyboard" in args:
+		_claim_device(-1)
+	elif "--claim-joy" in args:
+		var idx = args.find("--claim-joy")
+		if idx != -1 and args.size() > idx + 1:
+			var joy_idx = int(args[idx+1])
+			_claim_device(joy_idx)
 
 
 func _input(event: InputEvent) -> void:

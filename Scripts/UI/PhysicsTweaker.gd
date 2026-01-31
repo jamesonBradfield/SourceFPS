@@ -914,7 +914,10 @@ func _on_value_changed(prop: String, value: Variant) -> void:
 	# Apply to Target
 	var target = _get_target_object(data.target_type)
 	if target:
-		target.set(prop, value)
+		if data.target_type == "movement" and player:
+			player.rpc("tune_movement_param", prop, value)
+		else:
+			target.set(prop, value)
 		param_changed.emit(prop, value)
 	
 	# Special Handling for visibility/rebuilds

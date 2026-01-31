@@ -93,6 +93,8 @@ func _ready() -> void:
 
 func _on_player_died(body: Node) -> void:
 	if body == player:
+		if not body.is_multiplayer_authority(): return
+		
 		get_tree().paused = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		status_label.text = "How much fun was that run?"

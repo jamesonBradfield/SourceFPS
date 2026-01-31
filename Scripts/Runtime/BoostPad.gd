@@ -6,6 +6,9 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 func _on_body_entered(body: Node3D) -> void:
+	# Only trigger for local player (Authority)
+	if not body.is_multiplayer_authority(): return
+	
 	if body is CharacterBody3D:
 		var boost_dir = -global_transform.basis.z # Forward
 		body.velocity += boost_dir * boost_force

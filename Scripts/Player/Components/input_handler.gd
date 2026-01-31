@@ -13,6 +13,7 @@ var _mouse_delta: Vector2 = Vector2.ZERO
 var _pitch: float = 0.0
 @export var sensitivity: float = 0.003
 var input_device_id: int = -2
+var auto_jump: int = 0
 
 # Track button states for specific devices
 var _action_state: Dictionary = {
