@@ -250,10 +250,18 @@ func _change_tab(direction: int) -> void:
 
 # ... (References Finding - unchanged) ...
 func _find_references() -> void:
-	player = get_tree().get_first_node_in_group("player")
+	# Find local player (Authority)
+	var players = get_tree().get_nodes_in_group("player")
+	player = null
+	
+	for p in players:
+		if p.is_multiplayer_authority():
+			player = p
+			break
+			
 	if not player:
-		var nodes = get_tree().get_nodes_in_group("Player")
-		if nodes.size() > 0: player = nodes[0]
+		# Fallback for single player or non-networked test
+		if players.size() > 0: player = players[0]
 			
 	var root = get_tree().root
 	gym_node = _find_node_by_type_fixed(root, BhopGym)

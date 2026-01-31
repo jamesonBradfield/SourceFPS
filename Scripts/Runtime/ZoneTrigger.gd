@@ -20,6 +20,9 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 
 func _on_body_entered(body: Node3D) -> void:
+	# Only trigger for local player (Authority)
+	if not body.is_multiplayer_authority(): return
+	
 	# Check for player (case-insensitive group check to be safe)
 	if body.is_in_group("player") or body.is_in_group("Player") or body.name == "Player":
 		var tweaker = get_tree().get_first_node_in_group("PhysicsTweaker")
@@ -33,6 +36,8 @@ func _on_body_entered(body: Node3D) -> void:
 					tweaker.param_changed.connect(_on_param_changed)
 
 func _on_body_exited(body: Node3D) -> void:
+	if not body.is_multiplayer_authority(): return
+	
 	if body.is_in_group("player") or body.is_in_group("Player") or body.name == "Player":
 		var tweaker = get_tree().get_first_node_in_group("PhysicsTweaker")
 		if tweaker:

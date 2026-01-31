@@ -21,7 +21,7 @@ properties/2/path = NodePath(":velocity")
 properties/2/spawn = true
 properties/2/replication_mode = 1
 
-[node name="FpsController" type="CharacterBody3D"]
+[node name="FpsController" type="CharacterBody3D" groups=["player"]]
 script = ExtResource("1_ctrl")
 movement_config = ExtResource("4_move_cfg")
 

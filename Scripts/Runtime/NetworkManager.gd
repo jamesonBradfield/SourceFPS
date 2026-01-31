@@ -76,6 +76,14 @@ func _spawn_player_node(data: Variant) -> Node:
 	player.name = str(id)
 	player.set_multiplayer_authority(id)
 	
+	# Input Assignment for Local Testing
+	if id == multiplayer.get_unique_id():
+		# Use the device selected in the main menu
+		player.input_device_id = Global.selected_input_device
+	else:
+		# Remote players don't process input locally anyway
+		player.input_device_id = -2
+	
 	# Set position if spawn point exists
 	if spawn_point:
 		# Add small random offset to prevent physics stacking/explosions

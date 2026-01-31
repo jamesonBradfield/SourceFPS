@@ -24,6 +24,7 @@ enum State { GROUND, AIR, WALL_RUN, MANTLE }
 # --- CONFIGURATION ---
 @export var movement_config: MovementConfig
 @export var auto_jump: AutoJumpMode = AutoJumpMode.OFF
+@export var input_device_id: int = -2 # -2=All, -1=KbMouse, 0+=Joypad ID
 
 # --- COMPONENT REFERENCES ---
 @onready var head: Node3D = $Head
@@ -148,6 +149,9 @@ func _handle_mouse_look(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
 	if not event is InputEventMouseMotion: return
 	
+	# Device filtering for mouse
+	if input_device_id >= 0: return # Joypad mode ignores mouse
+	
 	if camera_controller:
 		camera_controller.apply_mouse_look(event.relative, self)
 
@@ -160,7 +164,7 @@ func _handle_pause_toggle(event: InputEvent) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _process(delta: float) -> void:
-	var look_input = Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	var look_input = _get_input_vector("look_left", "look_right", "look_up", "look_down")
 	if camera_controller:
 		camera_controller.apply_controller_look(look_input, delta, self)
 		camera_controller.update_movement_state(velocity, movement_config.ground_speed, _current_state == State.WALL_RUN)
@@ -215,8 +219,8 @@ func _finalize_frame(delta: float, cmd: UserCommand) -> void:
 
 # --- PIPELINE STAGE 1: DATA GATHERING ---
 func _build_command(_delta: float) -> UserCommand:
-	var move_input = Input.get_vector("left", "right", "up", "down")
-	var look_input = Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	var move_input = _get_input_vector("left", "right", "up", "down")
+	var look_input = _get_input_vector("look_left", "look_right", "look_up", "look_down")
 	
 	# Capture Look Angle
 	var pitch = 0.0
@@ -228,8 +232,8 @@ func _build_command(_delta: float) -> UserCommand:
 	var wish_dir = (transform.basis * Vector3(move_input.x, 0, move_input.y)).normalized()
 	
 	# Jump Logic
-	var jump_pressed = Input.is_action_just_pressed("jump")
-	var jump_held = Input.is_action_pressed("jump")
+	var jump_pressed = _is_action_just_pressed("jump")
+	var jump_held = _is_action_pressed("jump")
 	
 	if auto_jump == AutoJumpMode.ALWAYS:
 		jump_pressed = true
@@ -239,6 +243,89 @@ func _build_command(_delta: float) -> UserCommand:
 	var crouch_toggled = false # Placeholder
 	
 	return UserCommand.new(wish_dir, jump_pressed, jump_held, crouch_toggled, move_input, look_input, look_angle)
+
+# --- INPUT HELPER ---
+func _get_input_vector(neg_x: String, pos_x: String, neg_y: String, pos_y: String) -> Vector2:
+	if input_device_id == -2:
+		return Input.get_vector(neg_x, pos_x, neg_y, pos_y)
+		
+	# Manual construction based on InputMap
+	var x = _get_action_strength(pos_x) - _get_action_strength(neg_x)
+	var y = _get_action_strength(pos_y) - _get_action_strength(neg_y)
+	
+	# Debug print for host
+	if input_device_id == -1 and (abs(x) > 0 or abs(y) > 0):
+		print("Host Input: ", Vector2(x, y))
+		
+	return Vector2(x, y)
+
+func _get_action_strength(action: String) -> float:
+	if input_device_id == -2: return Input.get_action_strength(action)
+	
+	var strength = 0.0
+	for event in InputMap.action_get_events(action):
+		if input_device_id == -1: # Keyboard/Mouse
+			if event is InputEventKey:
+				# Use keycode if physical is 0 (legacy/fallback)
+				var code = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+				if Input.is_physical_key_pressed(code):
+					return 1.0
+			elif event is InputEventMouseButton:
+				if Input.is_mouse_button_pressed(event.button_index):
+					return 1.0
+		elif input_device_id >= 0: # Joypad
+			if event is InputEventJoypadButton and event.device == -1: # Generic match
+				if Input.is_joy_button_pressed(input_device_id, event.button_index):
+					return 1.0
+			elif event is InputEventJoypadMotion and event.device == -1:
+				var axis_val = Input.get_joy_axis(input_device_id, event.axis)
+				if abs(axis_val) >= 0.2: # Deadzone
+					# Handle direction
+					if (event.axis_value < 0 and axis_val < 0) or (event.axis_value > 0 and axis_val > 0):
+						strength = maxf(strength, abs(axis_val))
+	return strength
+
+func _is_action_pressed(action: String) -> bool:
+	return _get_action_strength(action) > 0.5
+
+func _is_action_just_pressed(action: String) -> bool:
+	if input_device_id == -2: return Input.is_action_just_pressed(action)
+	
+	# Just Pressed is hard to poll manually without state history.
+	# For now, we fallback to pressed check or implement a state tracker.
+	# BUT, Input.is_action_just_pressed DOES work globally.
+	# The risk is "cross-talk" (P1 jumping makes P2 jump).
+	# For a robust solution, we'd need to track previous state.
+	# For this prototype, let's try a simpler filter:
+	
+	if input_device_id == -1:
+		# If any KB key for this action is JustPressed
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				if Input.is_physical_key_pressed(event.physical_keycode) and Input.is_action_just_pressed(action):
+					return true 
+					# Note: This is imperfect. It returns true if the KEY is down AND the ACTION was just pressed.
+					# But since the Action is driven by the Key, it works.
+					# Issue: If Joypad triggered the Action, this might return true if Key is held?
+					# No, Input.is_action_just_pressed is a frame event.
+	
+	elif input_device_id >= 0:
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton:
+				# Use the global check but filter logic?
+				# Actually, Input.is_action_just_pressed doesn't expose WHICH device triggered it.
+				pass
+				
+	# Fallback: Just return pressed state for now (Bunnyhopping might be auto-handled)
+	# Or rely on the fact that if we separate KB and Joy, distinct actions won't overlap much.
+	
+	# PROPER FIX: State tracking
+	var is_down = _is_action_pressed(action)
+	var was_down = _action_state_prev.get(action, false)
+	_action_state_prev[action] = is_down
+	return is_down and not was_down
+
+var _action_state_prev: Dictionary = {}
 
 # --- PIPELINE STAGE 2: GLOBAL UPDATES ---
 func _process_timers(delta: float) -> void:
