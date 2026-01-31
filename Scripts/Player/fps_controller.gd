@@ -18,21 +18,36 @@ signal physics_frame_done(player: FPSController, input: Vector2)
 signal step_check(delta: float, speed: float, grounded: bool)
 
 # --- ENUMS & CONSTANTS ---
-enum AutoJumpMode { OFF, HOLD, ALWAYS }
+# AutoJumpMode moved to InputHandler, but kept alias if needed, or we rely on InputHandler
 enum State { GROUND, AIR, WALL_RUN, MANTLE }
 
 # --- CONFIGURATION ---
 @export var movement_config: MovementConfig
-@export var auto_jump: AutoJumpMode = AutoJumpMode.OFF
-@export var input_device_id: int = -2 # -2=All, -1=KbMouse, 0+=Joypad ID
+@export var input_device_id: int = -2: # Deprecated, passed to InputHandler
+	set(value):
+		input_device_id = value
+		if input_handler: input_handler.input_device_id = value
+		
+@export var auto_jump: int = 0: # 0=OFF, 1=HOLD, 2=ALWAYS (Mapped to InputHandler.AutoJumpMode)
+	set(value):
+		auto_jump = value
+		if input_handler: input_handler.auto_jump = value
 
 # --- COMPONENT REFERENCES ---
 @onready var head: Node3D = $Head
 @onready var camera_controller: CameraController = $Head
 @onready var ray_left: RayCast3D = $RayCastLeft
 @onready var ray_right: RayCast3D = $RayCastRight
-# Audio/Logger are now optional/decoupled via signals, but we keep references for setup if needed
 @onready var _audio_manager_node: Node = $AudioManager
+
+# --- NEW COMPONENTS ---
+var input_handler: InputHandler
+@export var command_override: UserCmd
+@export var network_sync: MultiplayerSynchronizer
+
+# --- NETWORK STATE (Shadow State) ---
+@export var _network_pos: Vector3
+@export var _network_vel: Vector3
 
 # --- STATE VARIABLES ---
 var _current_state: State = State.GROUND
@@ -49,29 +64,16 @@ var _wall_run_cooldown_timer: float = 0.0
 var _mantle_target_pos: Vector3 = Vector3.ZERO
 var _mantle_timer: float = 0.0
 
-# --- INNER CLASSES ---
-class UserCommand:
-	var wish_dir: Vector3
-	var jump_pressed: bool
-	var jump_held: bool
-	var crouch_toggled: bool
-	var move_input: Vector2
-	var look_input: Vector2
-	var look_angle: Vector2 # x=yaw, y=pitch
-
-	func _init(p_wish_dir: Vector3, p_jump_pressed: bool, p_jump_held: bool, p_crouch: bool, p_move: Vector2, p_look: Vector2, p_look_angle: Vector2) -> void:
-		wish_dir = p_wish_dir
-		jump_pressed = p_jump_pressed
-		jump_held = p_jump_held
-		crouch_toggled = p_crouch
-		move_input = p_move
-		look_input = p_look
-		look_angle = p_look_angle
-
 # --- INITIALIZATION ---
 func _ready() -> void:
+	# Setup InputHandler
+	input_handler = InputHandler.new()
+	input_handler.name = "InputHandler"
+	input_handler.input_device_id = input_device_id
+	input_handler.auto_jump = auto_jump
+	add_child(input_handler)
+	
 	# Networking Authority Setup
-	# The node name is set to the Peer ID by the spawner.
 	var peer_id = name.to_int()
 	if peer_id != 0:
 		set_multiplayer_authority(peer_id)
@@ -80,27 +82,23 @@ func _ready() -> void:
 	if is_multiplayer_authority():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		
-		# Ensure our camera is active
 		if camera_controller and camera_controller.camera:
 			camera_controller.camera.current = true
 	else:
 		# Disable inputs and camera for remote players
 		set_process_unhandled_input(false)
+		input_handler.set_process_unhandled_input(false)
 		
 		if camera_controller:
-			camera_controller.set_process(false) # Stop camera logic
+			camera_controller.set_process(false)
 			if camera_controller.camera:
 				camera_controller.camera.current = false
-				
-			# Hide UI components from remote players (Crosshair, Vignette)
-			# We'll add a method to CameraController to handle this cleanly
+			
 			if camera_controller.has_method("disable_visual_aids"):
 				camera_controller.disable_visual_aids()
 
 	if Engine.get_version_info().hex >= 0x040300:
 		set_physics_interpolation_mode(Node.PHYSICS_INTERPOLATION_MODE_ON)
-	
-	auto_jump = AutoJumpMode.OFF
 	
 	_setup_raycasts()
 	_ensure_config()
@@ -113,47 +111,28 @@ func _ensure_config() -> void:
 			movement_config = MovementConfig.new()
 
 func _connect_tooling() -> void:
-	# 1. Metrics Logger (Loose Coupling via Group)
 	var logger = get_tree().get_first_node_in_group("metrics_logger")
 	if logger:
 		if logger.has_method("log_frame"):
 			physics_frame_done.connect(logger.log_frame)
-		
-		# Optional: Log events
 		if logger.has_method("log_event"):
 			physics_event.connect(func(name, data): 
 				var pos = data.get("pos", global_position)
 				logger.log_event(name, pos, str(data))
 			)
 			
-	# 2. Audio Manager (Decoupled Connection)
 	if _audio_manager_node:
-		# Jump
 		if _audio_manager_node.has_method("play_jump"):
 			jumped.connect(func(_pos): _audio_manager_node.play_jump())
-			
-		# Bhop
 		if _audio_manager_node.has_method("play_bhop"):
 			successful_bhop.connect(func(speed): _audio_manager_node.play_bhop(speed, movement_config.ground_speed))
-			
-		# Footsteps
 		if _audio_manager_node.has_method("update_footsteps"):
 			step_check.connect(_audio_manager_node.update_footsteps)
 
 # --- INPUT HANDLING ---
 func _unhandled_input(event: InputEvent) -> void:
-	_handle_mouse_look(event)
 	_handle_pause_toggle(event)
-
-func _handle_mouse_look(event: InputEvent) -> void:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
-	if not event is InputEventMouseMotion: return
-	
-	# Device filtering for mouse
-	if input_device_id >= 0: return # Joypad mode ignores mouse
-	
-	if camera_controller:
-		camera_controller.apply_mouse_look(event.relative, self)
+	# Mouse look is now handled by InputHandler -> UserCmd
 
 func _handle_pause_toggle(event: InputEvent) -> void:
 	if event.is_action_pressed("escape"):
@@ -164,25 +143,58 @@ func _handle_pause_toggle(event: InputEvent) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _process(delta: float) -> void:
-	var look_input = _get_input_vector("look_left", "look_right", "look_up", "look_down")
+	# Camera update for smoothing / bob
 	if camera_controller:
-		camera_controller.apply_controller_look(look_input, delta, self)
+		# Note: We don't apply controller look here anymore, it comes via physics command.
+		# However, for pure visual smoothing (high framerate), we might want to apply look here 
+		# IF we were predicting. For this refactor, we apply look in physics step (UserCmd).
+		# To avoid jitter, we rely on physics interpolation of the body.
+		
+		# Update camera state (FOV, Bob)
 		camera_controller.update_movement_state(velocity, movement_config.ground_speed, _current_state == State.WALL_RUN)
 
 # --- PHYSICS PIPELINE ---
 func _physics_process(delta: float) -> void:
 	# 1. Authority Check
-	if name.to_int() == multiplayer.get_unique_id():
-		# 2. Data Gathering
-		var cmd = _build_command(delta)
+	if is_multiplayer_authority():
+		# 2. Data Gathering (Input or Override)
+		var cmd: UserCmd
+		if command_override:
+			cmd = command_override
+		else:
+			cmd = input_handler.fetch_command(global_transform)
 		
 		# 3. Run Physics Step
 		_run_physics_step(cmd, delta)
+		
+		# 4. Update Network State (for shadow state syncing)
+		_network_pos = global_position
+		_network_vel = velocity
+		
 	else:
-		# TODO: Add interpolation logic here
-		pass
+		# Network Interpolation (Shadow State)
+		if network_sync:
+			# Simple lerp for smoothness. 
+			# Ideally we'd use a more robust buffer or Godot's built-in interpolation.
+			global_position = global_position.lerp(_network_pos, 20.0 * delta)
+			# velocity = velocity.lerp(_network_vel, 20.0 * delta) # Visual only, usually
+			
+			# No move_and_slide() on remotes to avoid fighting sync
+		else:
+			pass # No sync configured, maybe static or broken
 
-func _run_physics_step(cmd: UserCommand, delta: float) -> void:
+func _run_physics_step(cmd: UserCmd, delta: float) -> void:
+	# Apply Look Input
+	# We apply this first so wish_dir (if recalculated) or physics depends on it?
+	# Actually, wish_dir is already calculated in UserCmd based on the transform AT THE TIME OF INPUT.
+	# So we should apply look now for the NEXT frame, or current frame visual?
+	# Standard: Apply Look -> Move.
+	if camera_controller:
+		# Apply mouse/stick look delta
+		if cmd.look_input.length_squared() > 0:
+			camera_controller.apply_mouse_look(cmd.look_input, self) 
+			# Note: apply_mouse_look expects relative vector. UserCmd.look_input has it.
+	
 	# 2. Global State Updates
 	_process_timers(delta)
 	_process_gravity(delta)
@@ -206,7 +218,7 @@ func _run_physics_step(cmd: UserCommand, delta: float) -> void:
 	# 5. Final Integration
 	_finalize_frame(delta, cmd)
 
-func _finalize_frame(delta: float, cmd: UserCommand) -> void:
+func _finalize_frame(delta: float, cmd: UserCmd) -> void:
 	_was_on_floor_last_frame = is_on_floor()
 	move_and_slide()
 	_check_landing_effects()
@@ -216,116 +228,6 @@ func _finalize_frame(delta: float, cmd: UserCommand) -> void:
 	
 	var h_speed = Vector3(velocity.x, 0, velocity.z).length()
 	step_check.emit(delta, h_speed, is_on_floor())
-
-# --- PIPELINE STAGE 1: DATA GATHERING ---
-func _build_command(_delta: float) -> UserCommand:
-	var move_input = _get_input_vector("left", "right", "up", "down")
-	var look_input = _get_input_vector("look_left", "look_right", "look_up", "look_down")
-	
-	# Capture Look Angle
-	var pitch = 0.0
-	if camera_controller:
-		pitch = camera_controller.rotation.x
-	var look_angle = Vector2(rotation.y, pitch)
-	
-	# Calculate Wish Dir
-	var wish_dir = (transform.basis * Vector3(move_input.x, 0, move_input.y)).normalized()
-	
-	# Jump Logic
-	var jump_pressed = _is_action_just_pressed("jump")
-	var jump_held = _is_action_pressed("jump")
-	
-	if auto_jump == AutoJumpMode.ALWAYS:
-		jump_pressed = true
-	elif auto_jump == AutoJumpMode.HOLD and jump_held:
-		jump_pressed = true
-		
-	var crouch_toggled = false # Placeholder
-	
-	return UserCommand.new(wish_dir, jump_pressed, jump_held, crouch_toggled, move_input, look_input, look_angle)
-
-# --- INPUT HELPER ---
-func _get_input_vector(neg_x: String, pos_x: String, neg_y: String, pos_y: String) -> Vector2:
-	if input_device_id == -2:
-		return Input.get_vector(neg_x, pos_x, neg_y, pos_y)
-		
-	# Manual construction based on InputMap
-	var x = _get_action_strength(pos_x) - _get_action_strength(neg_x)
-	var y = _get_action_strength(pos_y) - _get_action_strength(neg_y)
-	
-	# Debug print for host
-	if input_device_id == -1 and (abs(x) > 0 or abs(y) > 0):
-		print("Host Input: ", Vector2(x, y))
-		
-	return Vector2(x, y)
-
-func _get_action_strength(action: String) -> float:
-	if input_device_id == -2: return Input.get_action_strength(action)
-	
-	var strength = 0.0
-	for event in InputMap.action_get_events(action):
-		if input_device_id == -1: # Keyboard/Mouse
-			if event is InputEventKey:
-				# Use keycode if physical is 0 (legacy/fallback)
-				var code = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-				if Input.is_physical_key_pressed(code):
-					return 1.0
-			elif event is InputEventMouseButton:
-				if Input.is_mouse_button_pressed(event.button_index):
-					return 1.0
-		elif input_device_id >= 0: # Joypad
-			if event is InputEventJoypadButton and event.device == -1: # Generic match
-				if Input.is_joy_button_pressed(input_device_id, event.button_index):
-					return 1.0
-			elif event is InputEventJoypadMotion and event.device == -1:
-				var axis_val = Input.get_joy_axis(input_device_id, event.axis)
-				if abs(axis_val) >= 0.2: # Deadzone
-					# Handle direction
-					if (event.axis_value < 0 and axis_val < 0) or (event.axis_value > 0 and axis_val > 0):
-						strength = maxf(strength, abs(axis_val))
-	return strength
-
-func _is_action_pressed(action: String) -> bool:
-	return _get_action_strength(action) > 0.5
-
-func _is_action_just_pressed(action: String) -> bool:
-	if input_device_id == -2: return Input.is_action_just_pressed(action)
-	
-	# Just Pressed is hard to poll manually without state history.
-	# For now, we fallback to pressed check or implement a state tracker.
-	# BUT, Input.is_action_just_pressed DOES work globally.
-	# The risk is "cross-talk" (P1 jumping makes P2 jump).
-	# For a robust solution, we'd need to track previous state.
-	# For this prototype, let's try a simpler filter:
-	
-	if input_device_id == -1:
-		# If any KB key for this action is JustPressed
-		for event in InputMap.action_get_events(action):
-			if event is InputEventKey:
-				if Input.is_physical_key_pressed(event.physical_keycode) and Input.is_action_just_pressed(action):
-					return true 
-					# Note: This is imperfect. It returns true if the KEY is down AND the ACTION was just pressed.
-					# But since the Action is driven by the Key, it works.
-					# Issue: If Joypad triggered the Action, this might return true if Key is held?
-					# No, Input.is_action_just_pressed is a frame event.
-	
-	elif input_device_id >= 0:
-		for event in InputMap.action_get_events(action):
-			if event is InputEventJoypadButton:
-				# Use the global check but filter logic?
-				# Actually, Input.is_action_just_pressed doesn't expose WHICH device triggered it.
-				pass
-				
-	# Fallback: Just return pressed state for now (Bunnyhopping might be auto-handled)
-	# Or rely on the fact that if we separate KB and Joy, distinct actions won't overlap much.
-	
-	# PROPER FIX: State tracking
-	var is_down = _is_action_pressed(action)
-	var was_down = _action_state_prev.get(action, false)
-	_action_state_prev[action] = is_down
-	return is_down and not was_down
-
-var _action_state_prev: Dictionary = {}
 
 # --- PIPELINE STAGE 2: GLOBAL UPDATES ---
 func _process_timers(delta: float) -> void:
@@ -393,7 +295,7 @@ func can_mantle() -> MantleResult:
 		
 	return MantleResult.new(false)
 
-func _try_handle_mantle(delta: float, cmd: UserCommand) -> bool:
+func _try_handle_mantle(delta: float, cmd: UserCmd) -> bool:
 	# Check for Entry
 	if _current_state != State.MANTLE:
 		if not is_on_floor() and cmd.jump_held and _current_state != State.WALL_RUN:
@@ -441,7 +343,7 @@ class WallRunResult:
 	var side: int
 	func _init(can: bool, n: Vector3 = Vector3.ZERO, s: int = 0): can_wall_run = can; normal = n; side = s
 
-func can_enter_wall_run(cmd: UserCommand) -> WallRunResult:
+func can_enter_wall_run(cmd: UserCmd) -> WallRunResult:
 	if _wall_run_cooldown_timer > 0: return WallRunResult.new(false)
 	if velocity.y >= 2.0: return WallRunResult.new(false)
 	
@@ -472,7 +374,7 @@ func can_enter_wall_run(cmd: UserCommand) -> WallRunResult:
 	
 	return WallRunResult.new(true, wall_normal, side)
 
-func _check_wall_run_sustain(cmd: UserCommand) -> bool:
+func _check_wall_run_sustain(cmd: UserCmd) -> bool:
 	if is_on_floor(): return false
 	
 	var wall_normal := Vector3.ZERO
@@ -493,7 +395,7 @@ func _check_wall_run_sustain(cmd: UserCommand) -> bool:
 	_wall_run_normal = wall_normal
 	return true
 
-func _try_handle_wall_run(delta: float, cmd: UserCommand) -> bool:
+func _try_handle_wall_run(delta: float, cmd: UserCmd) -> bool:
 	# Check Entry
 	if _current_state != State.WALL_RUN and not is_on_floor():
 		var result = can_enter_wall_run(cmd)
@@ -520,7 +422,7 @@ func _try_handle_wall_run(delta: float, cmd: UserCommand) -> bool:
 		
 	return false
 
-func _execute_wall_run(delta: float, cmd: UserCommand) -> void:
+func _execute_wall_run(delta: float, cmd: UserCmd) -> void:
 	var wall_tangent = _wall_run_normal.cross(Vector3.UP).normalized()
 	var player_fwd = -head.global_transform.basis.z
 	if wall_tangent.dot(player_fwd) < 0: wall_tangent = -wall_tangent
@@ -536,7 +438,7 @@ func _execute_wall_run(delta: float, cmd: UserCommand) -> void:
 	velocity = SourcePhysics.accelerate(velocity, wall_tangent, movement_config.wall_run_speed, movement_config.ground_acceleration, delta)
 
 # --- GROUND MOVEMENT ---
-func _try_handle_ground_movement(delta: float, cmd: UserCommand) -> bool:
+func _try_handle_ground_movement(delta: float, cmd: UserCmd) -> bool:
 	if is_on_floor():
 		if _current_state != State.GROUND:
 			_transition_to(State.GROUND)
@@ -556,7 +458,7 @@ func _try_handle_ground_movement(delta: float, cmd: UserCommand) -> bool:
 	return false
 
 # --- AIR MOVEMENT ---
-func _handle_air_movement(delta: float, cmd: UserCommand) -> void:
+func _handle_air_movement(delta: float, cmd: UserCmd) -> void:
 	if _current_state != State.AIR:
 		_transition_to(State.AIR)
 		
@@ -603,8 +505,6 @@ func _perform_wall_jump(wall_normal: Vector3) -> void:
 	velocity.y = movement_config.jump_impulse
 	_wall_run_cooldown_timer = 0.5
 	
-	# Wall jump uses standard jump sound?
-	# Handled via jumped signal or physics_event
 	jumped.emit(global_position)
 
 func _check_landing_effects() -> void:
