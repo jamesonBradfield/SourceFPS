@@ -3,6 +3,11 @@ extends Node
 
 ## Captures raw input and converts it into a UserCmd resource.
 ## Handles Mouse Look, WASD, and Actions.
+##
+## Device ID Semantics:
+##   -2 = Global/Auto: Reads ALL input sources (legacy fallback, causes bleed)
+##   -1 = Keyboard/Mouse ONLY: Ignores joystick axes entirely
+##   0+ = Specific controller ID: Reads only that joystick + ignores KB/Mouse
 
 var _mouse_delta: Vector2 = Vector2.ZERO
 var _pitch: float = 0.0
@@ -20,27 +25,36 @@ func _ready() -> void:
 	set_process_unhandled_input(true)
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Device Filtering
-	if input_device_id != -2:
-		# If specific controller, ignore others. Allow Keyboard (-1) only if device_id is -1?
-		# Logic: If input_device_id >= 0, we strictly want that controller.
-		if input_device_id >= 0 and event.device != input_device_id:
+	# --- DEVICE FILTERING ---
+	# Specific Controller Mode (0+): Only accept events from that device
+	if input_device_id >= 0:
+		if event.device != input_device_id:
 			return
-			
+	
+	# Keyboard/Mouse Only Mode (-1): Reject joystick events entirely
+	elif input_device_id == -1:
+		if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+			return
+	
+	# Global/Auto Mode (-2): Accept everything (legacy, causes bleed)
+	# No filtering needed
+	
+	# --- MOUSE MOTION ---
 	if event is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			# Only process mouse if device_id is generic or specifically keyboard (-1 implied)
+			# Process mouse for keyboard mode (-1) or global mode (-2)
 			if input_device_id < 0:
 				_mouse_delta += event.relative
 
-	# Track Actions State per device
+	# --- ACTION TRACKING ---
+	# Track button states for device-filtered actions
 	if event.is_action("jump"):
 		_action_state["jump"] = event.is_pressed()
 	if event.is_action("crouch"):
 		_action_state["crouch"] = event.is_pressed()
 
 func fetch_command(current_yaw: float) -> UserCmd:
-	var cmd = UserCmd.new()
+	var cmd := UserCmd.new()
 	cmd.timestamp = Time.get_ticks_msec() / 1000.0
 	
 	var stick_look := Vector2.ZERO
@@ -49,22 +63,31 @@ func fetch_command(current_yaw: float) -> UserCmd:
 	var crouch_pressed := false
 	
 	if input_device_id >= 0:
-		# --- SPECIFIC CONTROLLER MODE ---
-		# Poll raw axes for the specific device
-		var look_x = Input.get_joy_axis(input_device_id, JOY_AXIS_RIGHT_X)
-		var look_y = Input.get_joy_axis(input_device_id, JOY_AXIS_RIGHT_Y)
+		# --- SPECIFIC CONTROLLER MODE (Device 0, 1, 2, ...) ---
+		# Poll raw axes for the specific device only
+		var look_x := Input.get_joy_axis(input_device_id, JOY_AXIS_RIGHT_X)
+		var look_y := Input.get_joy_axis(input_device_id, JOY_AXIS_RIGHT_Y)
 		stick_look = _apply_deadzone(Vector2(look_x, look_y), 0.2)
 		
-		var move_x = Input.get_joy_axis(input_device_id, JOY_AXIS_LEFT_X)
-		var move_y = Input.get_joy_axis(input_device_id, JOY_AXIS_LEFT_Y)
+		var move_x := Input.get_joy_axis(input_device_id, JOY_AXIS_LEFT_X)
+		var move_y := Input.get_joy_axis(input_device_id, JOY_AXIS_LEFT_Y)
 		input_vector = _apply_deadzone(Vector2(move_x, move_y), 0.2)
 		
-		# Use tracked action states
+		# Use tracked action states (filtered by device in _unhandled_input)
 		jump_pressed = _action_state["jump"]
 		crouch_pressed = _action_state["crouch"]
 		
+	elif input_device_id == -1:
+		# --- KEYBOARD/MOUSE ONLY MODE ---
+		# NO stick look - mouse handled in _unhandled_input
+		# Use action-based movement (WASD) without any joystick contribution
+		input_vector = Input.get_vector("left", "right", "up", "down")
+		jump_pressed = Input.is_action_pressed("jump")
+		crouch_pressed = Input.is_action_pressed("crouch")
+		
 	else:
-		# --- GLOBAL / KBM MODE ---
+		# --- GLOBAL/AUTO MODE (device_id == -2, legacy fallback) ---
+		# WARNING: This reads ALL devices and causes input bleed in multiplayer
 		stick_look = Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		input_vector = Input.get_vector("left", "right", "up", "down")
 		jump_pressed = Input.is_action_pressed("jump")

@@ -75,8 +75,8 @@ func _on_peer_disconnected(id: int) -> void:
 ## Custom spawn function called by MultiplayerSpawner
 ## data is passed from .spawn(data)
 func _spawn_player_node(data: Variant) -> Node:
-	var id = int(data)
-	var player = player_scene.instantiate()
+	var id := int(data)
+	var player := player_scene.instantiate()
 	
 	# CRITICAL: Name must match Peer ID for authority to work
 	player.name = str(id)
@@ -85,11 +85,25 @@ func _spawn_player_node(data: Variant) -> Node:
 	# Input Assignment for Local Testing
 	# Note: In a real decoupled system, InputDevice management might be separate.
 	if id == multiplayer.get_unique_id():
-		# Local player
-		pass
+		# Local player - assign explicit input device
+		var joys := Input.get_connected_joypads()
+		if joys.size() > 0:
+			# First connected controller
+			player.input_device_id = joys[0]
+		else:
+			# Keyboard/Mouse only (no joystick input)
+			player.input_device_id = -1
+		
+		# Optional: For local multi-instance testing, offset device by peer index.
+		# Enables: Host -> Device 0, Client -> Device 1, etc.
+		# Uncomment to test split inputs across multiple Godot instances:
+		# var peer_index := _get_peer_index(id)
+		# if peer_index >= 0 and peer_index < joys.size():
+		#     player.input_device_id = joys[peer_index]
 	else:
-		# Remote player
-		pass
+		# Remote player - disable local input entirely
+		# Authority check in fps_controller handles this, but -2 acts as sentinel
+		player.input_device_id = -2
 	
 	# Set position if spawn point exists
 	if spawn_point:
@@ -99,3 +113,12 @@ func _spawn_player_node(data: Variant) -> Node:
 		player.position = Vector3(0, 2, 0)
 	
 	return player
+
+## Returns 0-based index of this peer (Host=0, First Client=1, etc.)
+## Useful for local multi-instance testing with device offset.
+func _get_peer_index(peer_id: int) -> int:
+	if not multiplayer.is_server():
+		return 1 # Client is always index 1 in simple 2-player test
+	var peers := multiplayer.get_peers()
+	peers.sort()
+	return peers.find(peer_id) + 1 if peer_id != 1 else 0
