@@ -31,10 +31,10 @@ class_name MovementConfig
 @export var wall_climb_speed: float = 4.0
 @export var min_wall_height: float = 1.5
 
-@export_group("Mantle / Ledge Assist")
-@export var mantle_speed: float = 15.0
-@export var mantle_forward_boost: float = 5.0
-@export var mantle_duration_limit: float = 0.5
+@export_group("Clamber / Step-Up")
+@export var clamber_speed: float = 15.0
+@export var clamber_forward_boost: float = 5.0
+@export var clamber_duration_limit: float = 0.5
 
 @export_group("BPM Tuning")
 ## Set > 0 to auto-calculate jump_impulse for perfect beat syncing.

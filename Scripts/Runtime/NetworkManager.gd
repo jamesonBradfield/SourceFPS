@@ -66,7 +66,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if multiplayer.is_server():
 		print("Peer disconnected: %d. Removing player..." % id)
 		# We need to find the node at the spawn path with the name str(id)
-		var player = get_node_or_null(_spawner.spawn_path + "/" + str(id))
+		var player = get_node_or_null(str(_spawner.spawn_path) + "/" + str(id))
 		if player:
 			player.queue_free()
 

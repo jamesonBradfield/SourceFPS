@@ -8,21 +8,43 @@ const POOL_SIZE: int = 8
 
 @export var config: PlayerAudioConfig
 
-var _audio_pool: Array[AudioStreamPlayer] = []
+var _audio_pool: Array[Node] = []
 var _pool_index: int = 0
 var _step_accumulator: float = 0.0
 
 
 func _ready() -> void:
-	_create_audio_pool()
+	# Default to 2D; FPSController will override this if needed.
+	_create_audio_pool(false)
 
 
-func _create_audio_pool() -> void:
+func set_spatial(is_spatial: bool) -> void:
+	# Clear existing pool
+	for player in _audio_pool:
+		player.queue_free()
+	_audio_pool.clear()
+	_pool_index = 0
+	
+	_create_audio_pool(is_spatial)
+
+
+func _create_audio_pool(is_spatial: bool) -> void:
 	for i in POOL_SIZE:
-		var player := AudioStreamPlayer.new()
+		var player: Node
+		if is_spatial:
+			player = AudioStreamPlayer3D.new()
+			# Configure 3D specific settings if needed
+			# player.unit_size = ...
+		else:
+			player = AudioStreamPlayer.new()
+			
 		if config:
 			player.volume_db = config.volume_db
-		player.max_polyphony = 1
+			
+		# Handle common properties
+		if "max_polyphony" in player:
+			player.max_polyphony = 1
+			
 		add_child(player)
 		_audio_pool.append(player)
 
@@ -32,7 +54,7 @@ func play_sound(stream: AudioStream, pitch_scale: float = 1.0) -> void:
 	if not stream:
 		return
 	
-	var player := _audio_pool[_pool_index]
+	var player = _audio_pool[_pool_index]
 	_pool_index = (_pool_index + 1) % _audio_pool.size()
 	
 	player.stream = stream

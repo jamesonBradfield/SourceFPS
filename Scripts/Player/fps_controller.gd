@@ -18,14 +18,14 @@ signal physics_frame_done(player: FPSController, input: Vector2)
 signal step_check(delta: float, speed: float, grounded: bool)
 
 # --- ENUMS & CONSTANTS ---
-enum State { GROUND, AIR, WALL_RUN, MANTLE }
+enum State { GROUND, AIR, WALL_RUN, CLAMBER }
 
 # --- CONFIGURATION ---
 @export var movement_config: MovementConfig
 @export var input_device_id: int = -2:
 	set(value):
 		input_device_id = value
-		if input_handler: input_handler.set("input_device_id", value) # InputHandler might not have this anymore, but kept for compat
+		if input_handler: input_handler.input_device_id = value
 		
 @export var auto_jump: int = 0: 
 	set(value):
@@ -37,7 +37,7 @@ enum State { GROUND, AIR, WALL_RUN, MANTLE }
 @onready var camera_controller: CameraController = $Head
 @onready var ray_left: RayCast3D = $RayCastLeft
 @onready var ray_right: RayCast3D = $RayCastRight
-@onready var _audio_manager_node: Node = $AudioManager
+@onready var _audio_manager_node: PlayerAudioManager = $AudioManager
 
 # --- NEW COMPONENTS ---
 var input_handler: InputHandler
@@ -60,9 +60,9 @@ var _wall_run_normal: Vector3 = Vector3.ZERO
 var _last_wall_normal: Vector3 = Vector3.ZERO
 var _wall_run_cooldown_timer: float = 0.0
 
-# Mantle State
-var _mantle_target_pos: Vector3 = Vector3.ZERO
-var _mantle_timer: float = 0.0
+# Clamber State
+var _clamber_target_pos: Vector3 = Vector3.ZERO
+var _clamber_timer: float = 0.0
 
 # --- INITIALIZATION ---
 func _ready() -> void:
@@ -81,10 +81,18 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if camera_controller and camera_controller.camera:
 			camera_controller.camera.current = true
+			
+		# Local: 2D Audio (Non-spatial)
+		if _audio_manager_node and _audio_manager_node.has_method("set_spatial"):
+			_audio_manager_node.set_spatial(false)
 	else:
 		# Disable inputs and camera for remote players
 		set_process_unhandled_input(false)
 		input_handler.set_process_unhandled_input(false)
+		
+		# Remote: 3D Audio (Spatial)
+		if _audio_manager_node and _audio_manager_node.has_method("set_spatial"):
+			_audio_manager_node.set_spatial(true)
 		
 		if camera_controller:
 			camera_controller.set_process(false)
@@ -97,15 +105,27 @@ func _ready() -> void:
 		set_physics_interpolation_mode(Node.PHYSICS_INTERPOLATION_MODE_ON)
 	
 	_setup_raycasts()
+	# load config or if we can't create a new one
 	_ensure_config()
+	# connect audio functions to events from input (gotta check if the audio manager distinguishes the events from each player).
 	_connect_tooling()
 
+# seems solid if the raycasts exist by now, should throw an error if they don't
+func _setup_raycasts() -> void:
+	ray_left.enabled = true
+	ray_right.enabled = true
+	ray_left.target_position = Vector3(-1.0, 0, 0)
+	ray_right.target_position = Vector3(1.0, 0, 0)
+
+# on first look seems solid
 func _ensure_config() -> void:
 	if not movement_config:
+		# should throw an error if this doesn't exist, it should exist.
 		movement_config = load("res://Scripts/Player/Resources/default_movement.tres")
 		if not movement_config:
 			movement_config = MovementConfig.new()
 
+# don't really like the has_method convention here it implies we want to direct call, but don't know our codebase, it's bad practice.
 func _connect_tooling() -> void:
 	var logger = get_tree().get_first_node_in_group("metrics_logger")
 	if logger:
@@ -116,8 +136,9 @@ func _connect_tooling() -> void:
 				var pos = data.get("pos", global_position)
 				logger.log_event(name, pos, str(data))
 			)
-			
+	# need to be sure both audio_managers aren't recieving this input (havent seen any code to differentiate the controllers yet) (should also be 3d, (place sounds at the controller that makes them)).
 	if _audio_manager_node:
+		#other than the above seems like this is sound, though I'd like a neater case statement and less repitition
 		if _audio_manager_node.has_method("play_jump"):
 			jumped.connect(func(_pos): _audio_manager_node.play_jump())
 		if _audio_manager_node.has_method("play_bhop"):
@@ -131,11 +152,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_pause_toggle(event: InputEvent) -> void:
 	if event.is_action_pressed("escape"):
-		if not get_tree().paused:
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			else:
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# Toggle Pause (Local only, does not freeze physics/network)
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			input_handler.set_process_unhandled_input(false)
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			input_handler.set_process_unhandled_input(true)
 
 func _process(delta: float) -> void:
 	# Camera update for smoothing / bob
@@ -151,7 +174,12 @@ func _physics_process(delta: float) -> void:
 
 	# 2. Input Fetch
 	var cmd: UserCmd
-	if command_override:
+	
+	# If Paused (Mouse Visible) - Do NOT fetch new inputs
+	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		cmd = UserCmd.new()
+		cmd.look_angle = Vector2(rotation.y, head.rotation.x) # Maintain look
+	elif command_override:
 		cmd = command_override
 	else:
 		cmd = input_handler.fetch_command(global_rotation.y)
@@ -162,7 +190,8 @@ func _physics_process(delta: float) -> void:
 	# 4. Network Sync
 	_network_pos = global_position
 	_network_vel = velocity
-
+# this is to remove the jitter of (unevenly spaced network events), we need to interpolate this "visual representation" because sometimes the network sends a snapshot out of sync, it can't be relied upon.
+# complex interps use bezier curves for better visuals of "player dummies" but this essentially turns a teleporting mess into a smooth movement.
 func _process_net_interpolation(delta: float) -> void:
 	# Simple linear interpolation for remote peers
 	# In a real production environment, use a jitter buffer or snapshot interpolation
@@ -185,8 +214,8 @@ func _run_physics_step(cmd: UserCmd, delta: float) -> void:
 	# Use derived jump pressed state? Or pass it?
 	# We'll use cmd.jump vs _prev_jump_state inside the handlers or calculate here.
 	# For cleaner code, we check here:
-	
-	if _try_handle_mantle(delta, cmd): 
+	# I understand these are mutually exclusive, but it took a bit, we need to explicitly state in the above comment that or else someone might refactor in a lapse of judgement and end up parsing wallrunning while grounded.	
+	if _try_handle_clamber(delta, cmd): 
 		_finalize_frame(delta, cmd)
 		return
 		
@@ -198,13 +227,14 @@ func _run_physics_step(cmd: UserCmd, delta: float) -> void:
 		_finalize_frame(delta, cmd)
 		return
 	
-	# 4. Fallback (Air Movement)
+	# 4. Fallback (Air Movement) this fallback makes sense, but seems like a messy workaround that will break if we decide on more complex air logic.
 	_handle_air_movement(delta, cmd)
 	
 	# 5. Final Integration
 	_finalize_frame(delta, cmd)
 
 func _finalize_frame(delta: float, cmd: UserCmd) -> void:
+	#data caching, nice!
 	_was_on_floor_last_frame = is_on_floor()
 	move_and_slide()
 	_check_landing_effects()
@@ -218,7 +248,15 @@ func _finalize_frame(delta: float, cmd: UserCmd) -> void:
 	var h_speed = Vector3(velocity.x, 0, velocity.z).length()
 	step_check.emit(delta, h_speed, is_on_floor())
 
+#just a simple wrapper for other physics stuff. (I honestly really like the idea of a dynamic signal like this!)
+func _check_landing_effects() -> void:
+	if is_on_floor() and not _was_on_floor_last_frame:
+		landed.emit(velocity)
+		physics_event.emit("landed", {"velocity": velocity})
+
+
 # --- PIPELINE STAGE 2: GLOBAL UPDATES ---
+# milquetoast logic, not even gonna comment this as it just seems like logic
 func _process_timers(delta: float) -> void:
 	if _wall_run_cooldown_timer > 0:
 		_wall_run_cooldown_timer = maxf(_wall_run_cooldown_timer - delta, 0.0)
@@ -231,7 +269,7 @@ func _process_timers(delta: float) -> void:
 		_coyote_timer = maxf(_coyote_timer - delta, 0.0)
 
 func _process_gravity(delta: float) -> void:
-	if _current_state == State.MANTLE:
+	if _current_state == State.CLAMBER:
 		return 
 		
 	if _current_state == State.WALL_RUN:
@@ -243,15 +281,15 @@ func _process_gravity(delta: float) -> void:
 		velocity += gravity_vec * delta
 
 # --- PIPELINE STAGE 3: STATE EXECUTION ---
-
-# --- MANTLE STATE ---
-class MantleResult:
-	var can_mantle: bool
+# I honestly couldn't come up with something this decoupled if I tried, props to gemini! I love this.
+# --- CLAMBER STATE ---
+class ClamberResult:
+	var can_clamber: bool
 	var target_pos: Vector3
-	func _init(can: bool, pos: Vector3 = Vector3.ZERO): can_mantle = can; target_pos = pos
+	func _init(can: bool, pos: Vector3 = Vector3.ZERO): can_clamber = can; target_pos = pos
 
-func can_mantle() -> MantleResult:
-	if velocity.y > 1.0: return MantleResult.new(false)
+func can_clamber() -> ClamberResult:
+	if velocity.y > 1.0: return ClamberResult.new(false)
 	
 	var space_state = get_world_3d().direct_space_state
 	var head_origin = head.global_position
@@ -261,17 +299,17 @@ func can_mantle() -> MantleResult:
 	var chest_query = PhysicsRayQueryParameters3D.create(head_origin + Vector3.DOWN * 0.5, head_origin + Vector3.DOWN * 0.5 + fwd * 0.8)
 	chest_query.exclude = [get_rid()]
 	var chest_hit = space_state.intersect_ray(chest_query)
-	if not chest_hit: return MantleResult.new(false)
+	if not chest_hit: return ClamberResult.new(false)
 	
 	# 2. Head Ray
 	var head_query = PhysicsRayQueryParameters3D.create(head_origin + Vector3.UP * 0.2, head_origin + Vector3.UP * 0.2 + fwd * 0.8)
 	head_query.exclude = [get_rid()]
 	var head_hit = space_state.intersect_ray(head_query)
-	if head_hit: return MantleResult.new(false)
+	if head_hit: return ClamberResult.new(false)
 	
 	# 3. Downward Ray
 	var wall_norm = chest_hit.normal
-	if wall_norm.y > 0.5: return MantleResult.new(false) # Slope
+	if wall_norm.y > 0.5: return ClamberResult.new(false) # Slope
 	
 	var search_origin = chest_hit.position - (wall_norm * 0.3) + Vector3.UP * 1.0
 	var down_query = PhysicsRayQueryParameters3D.create(search_origin, search_origin + Vector3.DOWN * 1.5)
@@ -279,49 +317,49 @@ func can_mantle() -> MantleResult:
 	var top_hit = space_state.intersect_ray(down_query)
 	
 	if top_hit:
-		if top_hit.position.y - global_position.y > 2.5: return MantleResult.new(false)
-		return MantleResult.new(true, top_hit.position)
+		if top_hit.position.y - global_position.y > 2.5: return ClamberResult.new(false)
+		return ClamberResult.new(true, top_hit.position)
 		
-	return MantleResult.new(false)
+	return ClamberResult.new(false)
 
-func _try_handle_mantle(delta: float, cmd: UserCmd) -> bool:
-	# Check for Entry
-	if _current_state != State.MANTLE:
-		if not is_on_floor() and cmd.jump and _current_state != State.WALL_RUN: # Mantle on hold? or press? usually hold is fine
-			var result = can_mantle()
-			if result.can_mantle:
-				_transition_to(State.MANTLE)
-				_mantle_target_pos = result.target_pos
-				_mantle_timer = 0.0
+func _try_handle_clamber(delta: float, cmd: UserCmd) -> bool:
+	# Check for Entry (seems we don't really understand what a clamber is, that is my bad I didn't really intend for it as a feature, but love what it is. Just intended to have a way to save momentum on barely clipping a platform.)
+	if _current_state != State.CLAMBER:
+		if not is_on_floor() and cmd.jump and _current_state != State.WALL_RUN: # Clamber on hold? or press? usually hold is fine 
+			var result = can_clamber()
+			if result.can_clamber:
+				_transition_to(State.CLAMBER)
+				_clamber_target_pos = result.target_pos
+				_clamber_timer = 0.0
 	
 	# Execution
-	if _current_state == State.MANTLE:
-		_execute_mantle(delta)
+	if _current_state == State.CLAMBER:
+		_execute_clamber(delta)
 		return true
 		
 	return false
 
-func _execute_mantle(delta: float) -> void:
-	_mantle_timer += delta
-	if _mantle_timer > movement_config.mantle_duration_limit:
+func _execute_clamber(delta: float) -> void:
+	_clamber_timer += delta
+	if _clamber_timer > movement_config.clamber_duration_limit:
 		_transition_to(State.AIR)
 		return
 		
-	var to_target = _mantle_target_pos - global_position
+	var to_target = _clamber_target_pos - global_position
 	var horizontal_dist = Vector2(to_target.x, to_target.z).length()
 	
 	if to_target.y > 0.1:
-		velocity.y = to_target.y * movement_config.mantle_speed
+		velocity.y = to_target.y * movement_config.clamber_speed
 		velocity.x *= 0.9
 		velocity.z *= 0.9
 	else:
 		velocity.y = 0.5
 		var fwd = -transform.basis.z
-		velocity.x = fwd.x * movement_config.mantle_forward_boost
-		velocity.z = fwd.z * movement_config.mantle_forward_boost
+		velocity.x = fwd.x * movement_config.clamber_forward_boost
+		velocity.z = fwd.z * movement_config.clamber_forward_boost
 		
 	if to_target.y <= 0.2 and horizontal_dist < 0.6:
-		global_position.y = _mantle_target_pos.y + 0.1
+		global_position.y = _clamber_target_pos.y + 0.1
 		velocity.y = 0
 		_transition_to(State.GROUND)
 
@@ -505,13 +543,3 @@ func _perform_wall_jump(wall_normal: Vector3) -> void:
 	
 	jumped.emit(global_position)
 
-func _check_landing_effects() -> void:
-	if is_on_floor() and not _was_on_floor_last_frame:
-		landed.emit(velocity)
-		physics_event.emit("landed", {"velocity": velocity})
-
-func _setup_raycasts() -> void:
-	ray_left.enabled = true
-	ray_right.enabled = true
-	ray_left.target_position = Vector3(-1.0, 0, 0)
-	ray_right.target_position = Vector3(1.0, 0, 0)
