@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3 uid="uid://wxpr0iska4jk"]
+[gd_scene load_steps=32 format=3 uid="uid://wxpr0iska4jk"]
 
 [ext_resource type="Texture2D" uid="uid://c4xgaxtl5biyi" path="res://PrototypeTextures/Dark/texture_01.png" id="1_n6458"]
 [ext_resource type="Script" uid="uid://blalby0ro23ye" path="res://Scripts/Runtime/BhopGym.gd" id="2_e73up"]
@@ -7,9 +7,11 @@
 [ext_resource type="Script" uid="uid://c7g4pe3b4ji5v" path="res://Scripts/Runtime/PlayerResetZone.gd" id="5_5t4sm"]
 [ext_resource type="Script" uid="uid://caorfei4hefij" path="res://Scripts/Logging/ReplayManager.gd" id="6_replay"]
 [ext_resource type="Resource" uid="uid://c3anq2mp0uwqt" path="res://Scripts/Player/Resources/default_movement.tres" id="7_kwx5o"]
-[ext_resource type="Texture2D" uid="uid://xpn6ib67jg1u" path="res://PrototypeTextures/Green/texture_01.png" id="8_cje0f"]
-[ext_resource type="Texture2D" uid="uid://cycvmjhafi1xk" path="res://PrototypeTextures/Orange/texture_01.png" id="9_62b5k"]
+[ext_resource type="Material" path="res://Scripts/Runtime/Gym/mat_proto_orange.tres" id="8_62b5k"]
+[ext_resource type="Material" path="res://Scripts/Runtime/Gym/guide_material.tres" id="9_62b5k"]
 [ext_resource type="Script" uid="uid://nvonilp7gpgb" path="res://Scripts/Runtime/ZoneTrigger.gd" id="9_kwx5o"]
+[ext_resource type="Script" path="res://Scripts/Runtime/NetworkManager.gd" id="10_netmgr"]
+[ext_resource type="Script" path="res://Scripts/Runtime/LevelNetworkSetup.gd" id="11_netsetup"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gdbps"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -24,16 +26,16 @@ sky = SubResource("Sky_e73up")
 tonemap_mode = 2
 glow_enabled = true
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cje0f"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_62b5k"]
 bg_color = Color(0.05, 0.05, 0.05, 0.95)
 corner_radius_top_left = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="Theme" id="Theme_amepu"]
-Panel/styles/panel = SubResource("StyleBoxFlat_cje0f")
+[sub_resource type="Theme" id="Theme_cje0f"]
+Panel/styles/panel = SubResource("StyleBoxFlat_62b5k")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ulwki"]
-size = Vector3(591.30853, 66.72412, 1081.3394)
+size = Vector3(1001.41406, 66.72412, 1081.3394)
 
 [sub_resource type="Curve3D" id="Curve3D_62b5k"]
 closed = true
@@ -47,57 +49,49 @@ point_count = 4
 albedo_texture = ExtResource("1_n6458")
 uv1_triplanar = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_amepu"]
-albedo_texture = ExtResource("8_cje0f")
-uv1_triplanar = true
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cje0f"]
+transparency = 1
+albedo_color = Color(1, 0, 0, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_amepu"]
+size = Vector3(14, 8, 30)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_okj8f"]
-albedo_texture = ExtResource("9_62b5k")
-uv1_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cg37g"]
 transparency = 1
 albedo_color = Color(1, 0, 0, 0.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_7o1sc"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_cg37g"]
 size = Vector3(14, 8, 30)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cuujl"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7o1sc"]
 transparency = 1
 albedo_color = Color(1, 0, 0, 0.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_6oexx"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_cuujl"]
 size = Vector3(14, 8, 30)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pvfs6"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6oexx"]
 transparency = 1
 albedo_color = Color(1, 0, 0, 0.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_nk1vw"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_pvfs6"]
 size = Vector3(14, 8, 30)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jyygl"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nk1vw"]
 transparency = 1
 albedo_color = Color(1, 0, 0, 0.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_g32wo"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_jyygl"]
 size = Vector3(14, 8, 30)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rvjiu"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g32wo"]
 transparency = 1
 albedo_color = Color(1, 0, 0, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rvjiu"]
+size = Vector3(14, 8, 30)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_p6c8y"]
-size = Vector3(14, 8, 30)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dwt6u"]
-transparency = 1
-albedo_color = Color(1, 0, 0, 0.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_j4gmv"]
-size = Vector3(14, 8, 30)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_7vqn5"]
 size = Vector3(10, 4, 10)
 
 [node name="Node3D" type="Node3D"]
@@ -111,9 +105,16 @@ environment = SubResource("Environment_ulwki")
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
 
-[node name="FpsController" parent="." groups=["player"] instance=ExtResource("2_gdbps")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.55895114, 0)
-auto_jump = 2
+[node name="NetworkManager" type="Node" parent="." node_paths=PackedStringArray("spawn_point")]
+script = ExtResource("10_netmgr")
+spawn_point = NodePath("../SpawnPoint")
+
+[node name="LevelNetworkSetup" type="Node" parent="." node_paths=PackedStringArray("network_manager")]
+script = ExtResource("11_netsetup")
+network_manager = NodePath("../NetworkManager")
+
+[node name="SpawnPoint" type="Node3D" parent="."]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 2.0, 0)
 
 [node name="Control" type="Control" parent="."]
 process_mode = 3
@@ -124,7 +125,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme = SubResource("Theme_amepu")
+theme = SubResource("Theme_cje0f")
 script = ExtResource("3_e73up")
 
 [node name="Area3D" type="Area3D" parent="."]
@@ -133,7 +134,7 @@ script = ExtResource("5_5t4sm")
 reset_position = Vector3(0, 0.559, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.441597, -32.86206, -405.22052)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 183.61115, -32.86206, -405.22052)
 shape = SubResource("BoxShape3D_ulwki")
 
 [node name="ReplayManager" type="Node" parent="."]
@@ -147,123 +148,94 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.266067)
 script = ExtResource("2_e73up")
 movement_config = ExtResource("7_kwx5o")
 platform_material = SubResource("StandardMaterial3D_kwx5o")
-guide_wall_material = SubResource("StandardMaterial3D_amepu")
-guide_wall_enabled = true
+guide_wall_material = ExtResource("8_62b5k")
 metadata/_custom_type_script = "uid://blalby0ro23ye"
 
-[node name="@CSGBox3D@25152" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24424" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
 use_collision = true
 size = Vector3(10, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25153" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24425" type="Label3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 billboard = 1
 text = "CALIBRATION COURSE"
 font_size = 64
 
-[node name="@CSGBox3D@25154" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24426" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25155" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24427" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -35)
 use_collision = true
 size = Vector3(14, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25156" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24428" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 4, -35)
 use_collision = true
 size = Vector3(1, 8, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25157" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24429" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -35)
 use_collision = true
 size = Vector3(8, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
 [node name="Gym_Ground" type="Node3D" parent="BhopGym"]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9.381838, 0, -37.23523)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9, 0, -20)
 script = ExtResource("2_e73up")
 current_style = 6
 movement_config = ExtResource("7_kwx5o")
-platform_material = SubResource("StandardMaterial3D_okj8f")
+platform_material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@27406" type="CSGBox3D" parent="BhopGym/Gym_Ground"]
+[node name="@CSGBox3D@24430" type="CSGBox3D" parent="BhopGym/Gym_Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -245)
 use_collision = true
 size = Vector3(12, 1, 500)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@27407" type="Label3D" parent="BhopGym/Gym_Ground"]
+[node name="@CSGBox3D@24431" type="CSGBox3D" parent="BhopGym/Gym_Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 10, -245)
+use_collision = true
+size = Vector3(1, 20, 500)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24432" type="CSGBox3D" parent="BhopGym/Gym_Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 10, -245)
+use_collision = true
+size = Vector3(1, 20, 500)
+material = ExtResource("9_62b5k")
+
+[node name="@Label3D@24433" type="Label3D" parent="BhopGym/Gym_Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -5)
 billboard = 1
 text = "FLAT TRAINER
 (500m)"
 font_size = 64
 
-[node name="Gym_Ground3" type="Node3D" parent="BhopGym"]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9.381838, 0, -240.29205)
-script = ExtResource("2_e73up")
-current_style = 6
-movement_config = ExtResource("7_kwx5o")
-platform_material = SubResource("StandardMaterial3D_okj8f")
-
-[node name="_CSGBox3D_27406" type="CSGBox3D" parent="BhopGym/Gym_Ground3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -245)
-use_collision = true
-size = Vector3(12, 1, 500)
-material = SubResource("StandardMaterial3D_okj8f")
-
-[node name="_Label3D_27407" type="Label3D" parent="BhopGym/Gym_Ground3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -5)
-billboard = 1
-text = "FLAT TRAINER
-(500m)"
-font_size = 64
-
-[node name="Gym_Ground2" type="Node3D" parent="BhopGym"]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9.381838, 0, -121.23523)
-script = ExtResource("2_e73up")
-current_style = 6
-movement_config = ExtResource("7_kwx5o")
-platform_material = SubResource("StandardMaterial3D_okj8f")
-
-[node name="_CSGBox3D_27406" type="CSGBox3D" parent="BhopGym/Gym_Ground2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -245)
-use_collision = true
-size = Vector3(12, 1, 500)
-material = SubResource("StandardMaterial3D_okj8f")
-
-[node name="_Label3D_27407" type="Label3D" parent="BhopGym/Gym_Ground2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -5)
-billboard = 1
-text = "FLAT TRAINER
-(500m)"
-font_size = 64
-
-[node name="@CSGBox3D@25160" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24434" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2, -24)
 use_collision = true
 size = Vector3(1, 4, 6)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25161" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24435" type="Label3D" parent="BhopGym"]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.9, 2.5, -24)
 text = "TUNE:
 GROUND"
 font_size = 48
 
-[node name="@CSGBox3D@25162" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24436" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -49)
 use_collision = true
 size = Vector3(8, 4, 1)
-material = SubResource("StandardMaterial3D_cg37g")
+material = SubResource("StandardMaterial3D_cje0f")
 
 [node name="ZoneTrigger" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -35)
@@ -274,314 +246,566 @@ message = "Tune Ground"
 target_tab = "Move"
 target_section = "Ground"
 required_param = "ground_speed,ground_acceleration,ground_friction,stop_speed"
-gate_node = NodePath("../@CSGBox3D@25162")
+gate_node = NodePath("../@CSGBox3D@24436")
 
-[node name="@CollisionShape3D@25163" type="CollisionShape3D" parent="BhopGym/ZoneTrigger"]
-shape = SubResource("BoxShape3D_7o1sc")
+[node name="@CollisionShape3D@24437" type="CollisionShape3D" parent="BhopGym/ZoneTrigger"]
+shape = SubResource("BoxShape3D_amepu")
 
-[node name="@CSGBox3D@25164" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24438" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -55)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25165" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24439" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -75)
 use_collision = true
 size = Vector3(14, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25166" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24440" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 4, -75)
 use_collision = true
 size = Vector3(1, 8, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25167" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24441" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -75)
 use_collision = true
 size = Vector3(8, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
 [node name="Gym_Air" type="Node3D" parent="BhopGym"]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 19.303925, 0, -77.496735)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 19, 0, -60)
 script = ExtResource("2_e73up")
 current_style = 1
 movement_config = ExtResource("7_kwx5o")
-platform_material = SubResource("StandardMaterial3D_okj8f")
+platform_material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28267" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24442" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
 use_collision = true
 size = Vector3(6, 1, 20)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28268" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24443" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 billboard = 1
 text = "GAP TEST
 (+.5m/jump)"
 font_size = 64
 
-[node name="@CSGBox3D@28269" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24444" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, 5)
+use_collision = true
+size = Vector3(1, 20, 20)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24445" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, 5)
+use_collision = true
+size = Vector3(1, 20, 20)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24446" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28270" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24447" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -11)
 billboard = 1
 text = "3.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28271" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24448" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -11)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24449" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -11)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24450" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28272" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24451" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -20.5)
 billboard = 1
 text = "3.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28273" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24452" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -20.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24453" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -20.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24454" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28274" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24455" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -30.5)
 billboard = 1
 text = "4.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28275" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24456" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -30.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24457" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -30.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24458" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -41)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28276" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24459" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -41)
 billboard = 1
 text = "4.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28277" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24460" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -41)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24461" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -41)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24462" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -52)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28278" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24463" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -52)
 billboard = 1
 text = "5.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28279" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24464" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -52)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24465" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -52)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24466" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -63.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28280" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24467" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -63.5)
 billboard = 1
 text = "5.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28281" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24468" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -63.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24469" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -63.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24470" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -75.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28282" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24471" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -75.5)
 billboard = 1
 text = "6.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28283" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24472" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -75.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24473" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -75.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24474" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -88)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28284" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24475" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -88)
 billboard = 1
 text = "6.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28285" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24476" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -88)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24477" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -88)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24478" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -101)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28286" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24479" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -101)
 billboard = 1
 text = "7.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28287" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24480" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -101)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24481" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -101)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24482" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -114.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28288" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24483" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -114.5)
 billboard = 1
 text = "7.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28289" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24484" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -114.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24485" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -114.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24486" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -128.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28290" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24487" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -128.5)
 billboard = 1
 text = "8.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28291" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24488" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -128.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24489" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -128.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24490" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -143)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28292" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24491" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -143)
 billboard = 1
 text = "8.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28293" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24492" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -143)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24493" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -143)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24494" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -158)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28294" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24495" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -158)
 billboard = 1
 text = "9.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28295" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24496" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -158)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24497" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -158)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24498" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -173.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28296" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24499" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -173.5)
 billboard = 1
 text = "9.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28297" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24500" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -173.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24501" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -173.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24502" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -189.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28298" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24503" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -189.5)
 billboard = 1
 text = "10.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28299" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24504" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -189.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24505" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -189.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24506" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -206)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28300" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24507" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -206)
 billboard = 1
 text = "10.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28301" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24508" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -206)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24509" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -206)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24510" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -223)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28302" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24511" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -223)
 billboard = 1
 text = "11.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28303" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24512" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -223)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24513" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -223)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24514" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -240.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28304" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24515" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -240.5)
 billboard = 1
 text = "11.5m"
 font_size = 64
 
-[node name="@CSGBox3D@28305" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24516" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -240.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24517" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -240.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24518" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -258.5)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28306" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24519" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -258.5)
 billboard = 1
 text = "12.0m"
 font_size = 64
 
-[node name="@CSGBox3D@28307" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+[node name="@CSGBox3D@24520" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -258.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24521" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -258.5)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24522" type="CSGBox3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -277)
 use_collision = true
 size = Vector3(6, 1, 6)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28308" type="Label3D" parent="BhopGym/Gym_Air"]
+[node name="@Label3D@24523" type="Label3D" parent="BhopGym/Gym_Air"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -277)
 billboard = 1
 text = "12.5m"
 font_size = 64
 
-[node name="@CSGBox3D@25210" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24524" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 10, -277)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24525" type="CSGBox3D" parent="BhopGym/Gym_Air"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 10, -277)
+use_collision = true
+size = Vector3(1, 20, 6)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24526" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2, -64)
 use_collision = true
 size = Vector3(1, 4, 6)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25211" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24527" type="Label3D" parent="BhopGym"]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.9, 2.5, -64)
 text = "TUNE:
 AIR"
 font_size = 48
 
-[node name="@CSGBox3D@25212" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24528" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -89)
 use_collision = true
 size = Vector3(8, 4, 1)
-material = SubResource("StandardMaterial3D_cuujl")
+material = SubResource("StandardMaterial3D_okj8f")
 
-[node name="@Area3D@25214" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
+[node name="@Area3D@24530" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -75)
 collision_layer = 0
 collision_mask = 3
@@ -590,54 +814,54 @@ message = "Tune Air"
 target_tab = "Move"
 target_section = "Air"
 required_param = "jump_impulse,air_acceleration,air_speed_limit,bhop_buffer_time,coyote_time,auto_jump"
-gate_node = NodePath("../@CSGBox3D@25212")
+gate_node = NodePath("../@CSGBox3D@24528")
 
-[node name="@CollisionShape3D@25213" type="CollisionShape3D" parent="BhopGym/@Area3D@25214"]
-shape = SubResource("BoxShape3D_6oexx")
+[node name="@CollisionShape3D@24529" type="CollisionShape3D" parent="BhopGym/@Area3D@24530"]
+shape = SubResource("BoxShape3D_cg37g")
 
-[node name="@CSGBox3D@25215" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24531" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -95)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25216" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24532" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -115)
 use_collision = true
 size = Vector3(14, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25217" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24533" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 4, -115)
 use_collision = true
 size = Vector3(1, 8, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25218" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24534" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -115)
 use_collision = true
 size = Vector3(8, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25219" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24535" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2, -104)
 use_collision = true
 size = Vector3(1, 4, 6)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25220" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24536" type="Label3D" parent="BhopGym"]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.9, 2.5, -104)
 text = "TUNE:
 SPEED CAPS"
 font_size = 48
 
-[node name="@CSGBox3D@25221" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24537" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -129)
 use_collision = true
 size = Vector3(8, 4, 1)
-material = SubResource("StandardMaterial3D_pvfs6")
+material = SubResource("StandardMaterial3D_7o1sc")
 
-[node name="@Area3D@25223" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
+[node name="@Area3D@24539" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -115)
 collision_layer = 0
 collision_mask = 3
@@ -646,192 +870,192 @@ message = "Tune Speed Caps"
 target_tab = "Move"
 target_section = "Speed Caps"
 required_param = "soft_speed_limit,soft_speed_drag"
-gate_node = NodePath("../@CSGBox3D@25221")
+gate_node = NodePath("../@CSGBox3D@24537")
 
-[node name="@CollisionShape3D@25222" type="CollisionShape3D" parent="BhopGym/@Area3D@25223"]
-shape = SubResource("BoxShape3D_nk1vw")
+[node name="@CollisionShape3D@24538" type="CollisionShape3D" parent="BhopGym/@Area3D@24539"]
+shape = SubResource("BoxShape3D_cuujl")
 
-[node name="@CSGBox3D@25224" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24540" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -135)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25225" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24541" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -155)
 use_collision = true
 size = Vector3(14, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25226" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24542" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 4, -155)
 use_collision = true
 size = Vector3(1, 8, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25227" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24543" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -155)
 use_collision = true
 size = Vector3(8, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
 [node name="Gym_WallRun" type="Node3D" parent="BhopGym"]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14.27597, 0, -163.80157)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 12, 0, -140)
 script = ExtResource("2_e73up")
 current_style = 3
 movement_config = ExtResource("7_kwx5o")
-platform_material = SubResource("StandardMaterial3D_okj8f")
+platform_material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28584" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24544" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 use_collision = true
 size = Vector3(8, 1, 20)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28585" type="Label3D" parent="BhopGym/Gym_WallRun"]
+[node name="@Label3D@24545" type="Label3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 5)
 billboard = 1
 text = "WALL GAUNTLET"
 font_size = 64
 
-[node name="@CSGBox3D@28586" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24546" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, -29.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28587" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24547" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -39)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28588" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24548" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 4, -60.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28589" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24549" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -70)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28590" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24550" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, -91.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28591" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24551" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -101)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28592" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24552" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 4, -122.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28593" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24553" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -132)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28594" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24554" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, -153.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28595" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24555" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -163)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28596" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24556" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 4, -184.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28597" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24557" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -194)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28598" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24558" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, -215.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28599" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24559" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -225)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28600" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24560" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 4, -246.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28601" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24561" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -256)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28602" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24562" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, -277.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28603" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24563" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -287)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28604" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24564" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 4, -308.5)
 use_collision = true
 size = Vector3(1, 8, 15)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28605" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
+[node name="@CSGBox3D@24565" type="CSGBox3D" parent="BhopGym/Gym_WallRun"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -318)
 use_collision = true
 size = Vector3(4, 1, 4)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@25250" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24566" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2, -144)
 use_collision = true
 size = Vector3(1, 4, 6)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25251" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24567" type="Label3D" parent="BhopGym"]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.9, 2.5, -144)
 text = "TUNE:
 WALL RUN"
 font_size = 48
 
-[node name="@CSGBox3D@25252" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24568" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -169)
 use_collision = true
 size = Vector3(8, 4, 1)
-material = SubResource("StandardMaterial3D_jyygl")
+material = SubResource("StandardMaterial3D_6oexx")
 
-[node name="@Area3D@25254" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
+[node name="@Area3D@24570" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -155)
 collision_layer = 0
 collision_mask = 3
@@ -840,74 +1064,86 @@ message = "Tune Wall Run"
 target_tab = "Move"
 target_section = "Wall Run"
 required_param = "wall_run_speed,wall_run_gravity,wall_climb_speed,wall_jump_force,min_wall_height"
-gate_node = NodePath("../@CSGBox3D@25252")
+gate_node = NodePath("../@CSGBox3D@24568")
 
-[node name="@CollisionShape3D@25253" type="CollisionShape3D" parent="BhopGym/@Area3D@25254"]
-shape = SubResource("BoxShape3D_g32wo")
+[node name="@CollisionShape3D@24569" type="CollisionShape3D" parent="BhopGym/@Area3D@24570"]
+shape = SubResource("BoxShape3D_pvfs6")
 
-[node name="@CSGBox3D@25255" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24571" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -175)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25256" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24572" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -195)
 use_collision = true
 size = Vector3(14, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25257" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24573" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 4, -195)
 use_collision = true
 size = Vector3(1, 8, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25258" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24574" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -195)
 use_collision = true
 size = Vector3(8, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
 [node name="Gym_Mantle" type="Node3D" parent="BhopGym"]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8.954718, 0, -203.59856)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 12, 0, -180)
 script = ExtResource("2_e73up")
 current_style = 6
 movement_config = ExtResource("7_kwx5o")
-platform_material = SubResource("StandardMaterial3D_okj8f")
+platform_material = ExtResource("8_62b5k")
 
-[node name="@CSGBox3D@28881" type="CSGBox3D" parent="BhopGym/Gym_Mantle"]
+[node name="@CSGBox3D@24575" type="CSGBox3D" parent="BhopGym/Gym_Mantle"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -245)
 use_collision = true
 size = Vector3(12, 1, 500)
-material = SubResource("StandardMaterial3D_okj8f")
+material = ExtResource("8_62b5k")
 
-[node name="@Label3D@28882" type="Label3D" parent="BhopGym/Gym_Mantle"]
+[node name="@CSGBox3D@24576" type="CSGBox3D" parent="BhopGym/Gym_Mantle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 10, -245)
+use_collision = true
+size = Vector3(1, 20, 500)
+material = ExtResource("9_62b5k")
+
+[node name="@CSGBox3D@24577" type="CSGBox3D" parent="BhopGym/Gym_Mantle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 10, -245)
+use_collision = true
+size = Vector3(1, 20, 500)
+material = ExtResource("9_62b5k")
+
+[node name="@Label3D@24578" type="Label3D" parent="BhopGym/Gym_Mantle"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -5)
 billboard = 1
 text = "FLAT TRAINER
 (500m)"
 font_size = 64
 
-[node name="@CSGBox3D@25261" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24579" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2, -184)
 use_collision = true
 size = Vector3(1, 4, 6)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25262" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24580" type="Label3D" parent="BhopGym"]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.9, 2.5, -184)
 text = "TUNE:
 MANTLE"
 font_size = 48
 
-[node name="@CSGBox3D@25263" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24581" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -209)
 use_collision = true
 size = Vector3(8, 4, 1)
-material = SubResource("StandardMaterial3D_rvjiu")
+material = SubResource("StandardMaterial3D_nk1vw")
 
-[node name="@Area3D@25265" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
+[node name="@Area3D@24583" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -195)
 collision_layer = 0
 collision_mask = 3
@@ -916,54 +1152,54 @@ message = "Tune Mantle"
 target_tab = "Move"
 target_section = "Mantle"
 required_param = "mantle_speed,mantle_forward_boost,mantle_duration_limit"
-gate_node = NodePath("../@CSGBox3D@25263")
+gate_node = NodePath("../@CSGBox3D@24581")
 
-[node name="@CollisionShape3D@25264" type="CollisionShape3D" parent="BhopGym/@Area3D@25265"]
-shape = SubResource("BoxShape3D_p6c8y")
+[node name="@CollisionShape3D@24582" type="CollisionShape3D" parent="BhopGym/@Area3D@24583"]
+shape = SubResource("BoxShape3D_jyygl")
 
-[node name="@CSGBox3D@25266" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24584" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -215)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25267" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24585" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -235)
 use_collision = true
 size = Vector3(14, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25268" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24586" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 4, -235)
 use_collision = true
 size = Vector3(1, 8, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25269" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24587" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -235)
 use_collision = true
 size = Vector3(8, 1, 30)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25270" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24588" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2, -224)
 use_collision = true
 size = Vector3(1, 4, 6)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25271" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24589" type="Label3D" parent="BhopGym"]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.9, 2.5, -224)
 text = "TUNE:
 BPM SYNC"
 font_size = 48
 
-[node name="@CSGBox3D@25272" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24590" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -249)
 use_collision = true
 size = Vector3(8, 4, 1)
-material = SubResource("StandardMaterial3D_dwt6u")
+material = SubResource("StandardMaterial3D_g32wo")
 
-[node name="@Area3D@25274" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
+[node name="@Area3D@24592" type="Area3D" parent="BhopGym" node_paths=PackedStringArray("gate_node")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -235)
 collision_layer = 0
 collision_mask = 3
@@ -972,30 +1208,30 @@ message = "Tune BPM Sync"
 target_tab = "Move"
 target_section = "BPM Sync"
 required_param = "target_bpm"
-gate_node = NodePath("../@CSGBox3D@25272")
+gate_node = NodePath("../@CSGBox3D@24590")
 
-[node name="@CollisionShape3D@25273" type="CollisionShape3D" parent="BhopGym/@Area3D@25274"]
-shape = SubResource("BoxShape3D_j4gmv")
+[node name="@CollisionShape3D@24591" type="CollisionShape3D" parent="BhopGym/@Area3D@24592"]
+shape = SubResource("BoxShape3D_rvjiu")
 
-[node name="@CSGBox3D@25275" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24593" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -255)
 use_collision = true
 size = Vector3(8, 1, 10)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@CSGBox3D@25276" type="CSGBox3D" parent="BhopGym"]
+[node name="@CSGBox3D@24594" type="CSGBox3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -266)
 use_collision = true
 size = Vector3(12, 1, 12)
 material = SubResource("StandardMaterial3D_kwx5o")
 
-[node name="@Label3D@25277" type="Label3D" parent="BhopGym"]
+[node name="@Label3D@24595" type="Label3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -266)
 billboard = 1
 text = "CALIBRATION COMPLETE"
 font_size = 64
 
-[node name="@Area3D@25279" type="Area3D" parent="BhopGym"]
+[node name="@Area3D@24597" type="Area3D" parent="BhopGym"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -266)
 collision_layer = 0
 collision_mask = 3
@@ -1004,5 +1240,5 @@ message = "Course Complete"
 target_tab = "Gym"
 target_section = "Presets"
 
-[node name="@CollisionShape3D@25278" type="CollisionShape3D" parent="BhopGym/@Area3D@25279"]
-shape = SubResource("BoxShape3D_7vqn5")
+[node name="@CollisionShape3D@24596" type="CollisionShape3D" parent="BhopGym/@Area3D@24597"]
+shape = SubResource("BoxShape3D_p6c8y")

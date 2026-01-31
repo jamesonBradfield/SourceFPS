@@ -72,6 +72,13 @@ func _setup_visual_aids() -> void:
 	_crosshair_node.set_script(load("res://Scripts/UI/Components/Crosshair.gd"))
 	hud_layer.add_child(_crosshair_node)
 
+func disable_visual_aids() -> void:
+	if _crosshair_node: _crosshair_node.visible = false
+	if _vignette_node: _vignette_node.visible = false
+	# Disable the HUD layer entirely if possible, or just the nodes
+	var hud = get_node_or_null("HUD")
+	if hud: hud.visible = false
+
 
 func _process(delta: float) -> void:
 	if not camera:

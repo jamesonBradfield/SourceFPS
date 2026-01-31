@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://hjc8hw2a28wl"]
+[gd_scene load_steps=9 format=3 uid="uid://hjc8hw2a28wl"]
 
 [ext_resource type="Script" uid="uid://nci0xerqy8s7" path="res://Scripts/Player/fps_controller.gd" id="1_ctrl"]
 [ext_resource type="Script" uid="uid://c0nxuiqcy8saa" path="res://Scripts/Player/camera_controller.gd" id="2_camera"]
@@ -9,6 +9,17 @@
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cylle"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_6di66"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_sync"]
+properties/0/path = NodePath(":position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(":rotation")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(":velocity")
+properties/2/spawn = true
+properties/2/replication_mode = 1
 
 [node name="FpsController" type="CharacterBody3D"]
 script = ExtResource("1_ctrl")
@@ -40,3 +51,6 @@ target_position = Vector3(-1, 0, 0)
 [node name="RayCastRight" type="RayCast3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 target_position = Vector3(1, 0, 0)
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_sync")

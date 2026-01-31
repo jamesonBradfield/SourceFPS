@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="FirstPerson"
-run/main_scene="uid://wxpr0iska4jk"
+run/main_scene="res://Scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Global="*res://Scripts/Global.gd"
 
 [debug_draw_3d]
 
