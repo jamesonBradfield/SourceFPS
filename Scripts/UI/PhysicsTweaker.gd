@@ -5,12 +5,16 @@ extends Control
 # Handles dynamic editing of MovementConfig, PlayerAudioConfig, and Gym settings.
 # Now includes MAIN MENU mode for Pause functionality.
 
+signal param_changed(name: String, value: Variant)
+
 var _menu_container: Control
 var _lab_panel: Panel # The right-side Physics Lab panel
 var _tab_container: TabContainer
 var _velocity_label: Label
 var _position_label: Label
 var _tooltip_label: Label
+var _hud_label: Label
+var _bg_overlay: ColorRect
 
 # ... (Existing Sliders Dictionary) ...
 var _sliders: Dictionary = {} 
@@ -39,10 +43,18 @@ var gym_node: BhopGym
 var movement_config: MovementConfig
 var audio_config: PlayerAudioConfig
 
+# Contextual Trigger State
+var _context_tab: String = ""
+var _context_section: String = ""
+var _context_param: String = ""
+var _context_message: String = ""
+var _using_gamepad: bool = false
+
 # Default storage for reset
 var _defaults: Dictionary = {}
 
 func _enter_tree() -> void:
+	add_to_group("PhysicsTweaker")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for child in get_children(): child.free()
 	_lab_panel = null
@@ -51,8 +63,12 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if Engine.is_editor_hint(): return
 	
-	# Start hidden
-	visible = false
+	# Start visible for HUD, but hide menu components
+	visible = true
+	if _menu_container: _menu_container.visible = false
+	if _lab_panel: _lab_panel.visible = false
+	if _bg_overlay: _bg_overlay.visible = false
+	if _hud_label: _hud_label.modulate.a = 0.0
 	
 	await get_tree().process_frame
 	
@@ -63,7 +79,19 @@ func _ready() -> void:
 		_update_ui_values()
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	# Input Device Detection
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not _using_gamepad:
+			_using_gamepad = true
+			_update_hud_text()
+	elif event is InputEventKey or event is InputEventMouseButton:
+		if _using_gamepad:
+			_using_gamepad = false
+			_update_hud_text()
+
+	var is_ui_open = _menu_container.visible or _lab_panel.visible
+	
+	if not is_ui_open:
 		# Open Pause Menu on ESC / Start
 		if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START and event.pressed):
 			_show_menu()
@@ -95,8 +123,12 @@ func _show_menu() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	
+	_bg_overlay.visible = true
 	_menu_container.visible = true
 	_lab_panel.visible = false
+	
+	# Hide HUD in menu
+	if _hud_label: _hud_label.visible = false
 	
 	# Focus first button
 	var btn = _menu_container.find_child("BtnResume", true, false)
@@ -107,14 +139,101 @@ func _show_lab() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	
+	_bg_overlay.visible = true
 	_menu_container.visible = false
 	_lab_panel.visible = true
 	
+	# Hide HUD in menu
+	if _hud_label: _hud_label.visible = false
+	
 	_update_ui_values()
-	_grab_focus_on_active_tab()
+	_switch_to_context()
+	if _context_tab.is_empty():
+		_grab_focus_on_active_tab()
+
+func _switch_to_context() -> void:
+	if _context_tab.is_empty(): return
+	
+	# Show Banner
+	if _lab_panel and _lab_panel.has_node("VBoxContainer/LabTitle"):
+		var title = _lab_panel.get_node("VBoxContainer/LabTitle") as Label
+		title.text = "TUNING: %s > %s" % [_context_tab, _context_section]
+		title.add_theme_color_override("font_color", Color.GREEN)
+	
+	# Switch Tab
+	for i in range(_tab_container.get_tab_count()):
+		var tab_node = _tab_container.get_tab_control(i)
+		if tab_node.name == _context_tab:
+			_tab_container.current_tab = i
+			
+			# Expand Section
+			if not _context_section.is_empty():
+				var scroll = tab_node as ScrollContainer
+				if scroll:
+					var vbox = scroll.get_child(0)
+					for child in vbox.get_children():
+						# Look for foldable containers
+						if child is VBoxContainer and child.get_child_count() >= 2:
+							var btn = child.get_child(0) as Button
+							if btn and btn.text.ends_with(" " + _context_section):
+								# Open if closed
+								var content_margin = child.get_child(1)
+								var content = content_margin.get_child(0)
+								if not content.visible:
+									btn.emit_signal("pressed")
+								
+								# Flash/Highlight Header
+								var original_color = btn.get_theme_color("font_color")
+								btn.add_theme_color_override("font_color", Color.GREEN)
+								var t = create_tween()
+								t.tween_property(btn, "theme_override_colors/font_color", original_color, 1.0).set_delay(1.0)
+								
+								# Determine specific focus target
+								var focus_target: Control = null
+								var params = _context_param.split(",")
+								
+								for p_name in params:
+									p_name = p_name.strip_edges()
+									if _sliders.has(p_name):
+										var data = _sliders[p_name]
+										var control = null
+										if data.has("slider"): control = data.slider
+										elif data.has("check"): control = data.check
+										elif data.has("line_edit"): control = data.line_edit
+										
+										# Flash the label
+										if data.has("label_node"):
+											var lbl = data.label_node as Label
+											var orig_lbl_col = lbl.get_theme_color("font_color")
+											lbl.add_theme_color_override("font_color", Color.GREEN)
+											var t2 = create_tween()
+											t2.tween_property(lbl, "theme_override_colors/font_color", orig_lbl_col, 1.0).set_delay(1.0)
+										
+										# Set focus to first valid control found
+										if not focus_target and control:
+											focus_target = control
+								
+								# Fallback to first focusable if no param or param not found
+								if not focus_target:
+									focus_target = _find_first_focusable(content)
+								
+								if focus_target:
+									focus_target.grab_focus()
+									# Ensure visible
+									get_tree().process_frame.connect(func(): scroll.ensure_control_visible(focus_target), CONNECT_ONE_SHOT)
+								else:
+									# Fallback to header
+									btn.grab_focus()
+									get_tree().process_frame.connect(func(): scroll.ensure_control_visible(btn), CONNECT_ONE_SHOT)
+			break
 
 func _resume_game() -> void:
-	visible = false
+	# Keep visible for HUD
+	_bg_overlay.visible = false
+	_menu_container.visible = false
+	_lab_panel.visible = false
+	if _hud_label: _hud_label.visible = true
+	
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -147,6 +266,41 @@ func _find_references() -> void:
 	
 	if gym_node and movement_config:
 		gym_node.movement_config = movement_config
+
+func on_zone_entered(msg: String, tab: String, section: String, param: String = "") -> void:
+	_context_message = msg
+	_context_tab = tab
+	_context_section = section
+	_context_param = param
+	_update_hud_text()
+	
+	# Show HUD Notification
+	if _hud_label:
+		_hud_label.modulate.a = 0.0
+		var t = create_tween()
+		t.tween_property(_hud_label, "modulate:a", 1.0, 0.5)
+
+func _update_hud_text() -> void:
+	if _hud_label and not _context_message.is_empty():
+		var prompt = "START" if _using_gamepad else "ESC"
+		_hud_label.text = "%s\n(Press %s to Tune)" % [_context_message, prompt]
+
+func on_zone_exited() -> void:
+	_context_message = ""
+	_context_tab = ""
+	_context_section = ""
+	_context_param = ""
+	
+	# Hide HUD
+	if _hud_label:
+		var t = create_tween()
+		t.tween_property(_hud_label, "modulate:a", 0.0, 0.5)
+	
+	# Reset Title
+	if _lab_panel and _lab_panel.has_node("VBoxContainer/LabTitle"):
+		var title = _lab_panel.get_node("VBoxContainer/LabTitle") as Label
+		title.text = "PHYSICS LAB"
+		title.add_theme_color_override("font_color", Color(0, 0.8, 1.0))
 
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint(): return
@@ -195,11 +349,25 @@ func _build_ui() -> void:
 	theme.set_stylebox("panel", "Panel", panel_style)
 	self.theme = theme
 
-	# 1. Background Overlay
-	var bg = ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.6)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	# 1. Background Overlay (Member)
+	_bg_overlay = ColorRect.new()
+	_bg_overlay.color = Color(0, 0, 0, 0.6)
+	_bg_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bg_overlay.visible = false # Hidden by default
+	add_child(_bg_overlay)
+
+	# 1.5 HUD Layer (Under Menu, Over Game)
+	_hud_label = Label.new()
+	_hud_label.name = "HUDLabel"
+	_hud_label.text = ""
+	_hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hud_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hud_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_hud_label.offset_top = 100
+	_hud_label.add_theme_font_size_override("font_size", 32)
+	_hud_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_hud_label.add_theme_constant_override("outline_size", 8)
+	add_child(_hud_label)
 
 	# 2. Main Menu Container
 	_menu_container = CenterContainer.new()
@@ -255,6 +423,7 @@ func _build_ui() -> void:
 	_lab_panel.add_child(main_vbox)
 	
 	var lab_title = Label.new()
+	lab_title.name = "LabTitle"
 	lab_title.text = "PHYSICS LAB"
 	lab_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lab_title.add_theme_font_size_override("font_size", 22)
@@ -298,6 +467,7 @@ func _build_ui() -> void:
 	_add_gym_preset_btn(grid_presets, "Precision", 4)
 	_add_gym_preset_btn(grid_presets, "Speedway", 5)
 	_add_gym_preset_btn(grid_presets, "Flat Trainer", 6)
+	_add_gym_preset_btn(grid_presets, "TUTORIAL", 7)
 	_add_gym_preset_btn(grid_presets, "RANDOMIZE ALL", 0)
 	
 	var gym_schema = tabs["Gym"]
@@ -515,6 +685,10 @@ func _build_data_tab() -> void:
 	var btn_dir = Button.new(); btn_dir.text = "OPEN FOLDER"; btn_dir.pressed.connect(func(): OS.shell_open(ProjectSettings.globalize_path("user://")))
 	vbox.add_child(btn_dir)
 	
+	var btn_export = Button.new(); btn_export.text = "EXPORT FEEDBACK"; btn_export.pressed.connect(_export_playtest_data)
+	btn_export.add_theme_color_override("font_color", Color.GREEN)
+	vbox.add_child(btn_export)
+	
 	vbox.add_child(HSeparator.new())
 	
 	var btn_res = Button.new(); btn_res.text = "RESET TO DEFAULTS"; btn_res.pressed.connect(_on_reset_pressed)
@@ -699,6 +873,7 @@ func _on_value_changed(prop: String, value: Variant) -> void:
 	var target = _get_target_object(data.target_type)
 	if target:
 		target.set(prop, value)
+		param_changed.emit(prop, value)
 	
 	# Special Handling for visibility/rebuilds
 	# (Removed old auto-spacing visibility logic)
@@ -902,6 +1077,33 @@ func _on_replay_pressed() -> void:
 	if rm:
 		get_tree().paused = false; visible = false
 		rm.play_log("user://physics_log.csv")
+
+func _export_playtest_data() -> void:
+	var timestamp = Time.get_datetime_string_from_system().replace(":", "-")
+	var filename = "user://feedback_%s.cfg" % timestamp
+	var f = FileAccess.open(filename, FileAccess.WRITE)
+	
+	f.store_line("# FEEDBACK EXPORT: " + timestamp)
+	
+	# Store Configs
+	for prop in _sliders:
+		var data = _sliders[prop]
+		var target = _get_target_object(data.target_type)
+		if target:
+			f.store_line("%s,%s,%s" % [data.target_type, prop, target.get(prop)])
+			
+	f.close()
+	
+	# Feedback Notification
+	if _velocity_label:
+		var original = _velocity_label.text
+		_velocity_label.text = "SAVED: " + filename
+		var t = create_tween()
+		t.tween_callback(func(): _velocity_label.text = original).set_delay(3.0)
+	
+	# Also ensure logs are saved
+	if player and player.metrics_logger:
+		player.metrics_logger.stop_logging() # Flushes file
 
 func _on_save_preset_pressed() -> void:
 	var f = FileAccess.open("user://custom_preset.cfg", FileAccess.WRITE)

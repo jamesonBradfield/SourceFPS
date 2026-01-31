@@ -17,7 +17,7 @@ signal gym_generated
 			build_gym = false
 
 @export_group("Gym Settings")
-@export var current_style: int = 6: # Default to Flat Trainer
+@export var current_style: int = 7: # Default to Tutorial
 	set(value):
 		current_style = value
 		if not Engine.is_editor_hint(): generate()
@@ -63,6 +63,7 @@ signal gym_generated
 
 # --- INTERNAL STATE ---
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _z: float = 0.0
 
 enum GymStyle {
 	RANDOM = 0,
@@ -71,7 +72,8 @@ enum GymStyle {
 	WALL_RUNNER = 3,
 	PRECISION = 4,
 	SPEEDWAY = 5,
-	FLAT_TRAINER = 6
+	FLAT_TRAINER = 6,
+	TUTORIAL = 7
 }
 
 # --- MAIN GENERATION ---
@@ -105,10 +107,181 @@ func generate() -> void:
 			_build_procedural_course()
 		GymStyle.RANDOM:
 			_build_procedural_course()
+		GymStyle.TUTORIAL:
+			_build_meta_tutorial()
 
 	emit_signal("gym_generated")
 
 # --- BUILDERS ---
+
+func _build_meta_tutorial() -> void:
+	# Convention: _z = front edge of next element (player approaches from +Z)
+	# Boxes are centered, so front edge at _z means center at _z - (length * 0.5)
+	# After spawning, advance _z to back edge: _z -= length
+	
+	_z = 0.0
+	
+	# Intro platform - player spawns here
+	var intro_len := 10.0
+	_spawn_box(Vector3(0, 0, -intro_len * 0.5), Vector3(10, 1, intro_len), platform_material)
+	_spawn_label(Vector3(0, 2.5, 0), "CALIBRATION COURSE")
+	_z = -intro_len
+	
+	# Get Schema - only build stations for sections with dedicated geometry
+	var schema: Dictionary = PhysicsTweakerSchema.get_tabs()["Move"]
+	var station_map := {
+		"Ground": "_station_ground",
+		"Air": "_station_air",
+		"Wall Run": "_station_wall",
+		"Mantle": "_station_mantle"
+	}
+	
+	for section in schema:
+		if not station_map.has(section):
+			continue
+		
+		# Connector bridge (10 units)
+		var conn_len := 10.0
+		_spawn_box(Vector3(0, 0, _z - conn_len * 0.5), Vector3(8, 1, conn_len), platform_material)
+		_z -= conn_len
+		
+		# Collect params for this section
+		var params: PackedStringArray = []
+		for p in schema[section]:
+			params.append(p.prop)
+		
+		# Build station (each station advances _z internally)
+		var method: String = station_map[section]
+		call(method, section, ",".join(params))
+
+	# Final connector
+	var final_conn := 10.0
+	_spawn_box(Vector3(0, 0, _z - final_conn * 0.5), Vector3(8, 1, final_conn), platform_material)
+	_z -= final_conn
+	
+	# End platform
+	var end_len := 12.0
+	_spawn_box(Vector3(0, 0, _z - end_len * 0.5), Vector3(12, 1, end_len), platform_material)
+	_spawn_label(Vector3(0, 2.5, _z - end_len * 0.5), "CALIBRATION COMPLETE")
+	_spawn_trigger(Vector3(0, 2, _z - end_len * 0.5), Vector3(10, 4, 10), "Course Complete", "Gym", "Presets")
+
+func _station_ground(section: String, params: String) -> void:
+	# Ground station: flat runway with gate at end
+	# _z = front edge on entry
+	var length := 30.0
+	var width := 8.0
+	
+	# Floor (centered)
+	_spawn_box(Vector3(0, 0, _z - length * 0.5), Vector3(width, 1, length), platform_material)
+	
+	# Sign wall (right side, near front)
+	_spawn_box(Vector3(width * 0.5 + 0.5, 2, _z - 4), Vector3(1, 4, 6), platform_material)
+	_spawn_wall_text(Vector3(width * 0.5 - 0.1, 2.5, _z - 4), "TUNE: %s" % section.to_upper(), -90)
+	
+	# Gate (at back edge of station)
+	var gate := _spawn_gate(Vector3(0, 2, _z - length + 1), Vector3(width, 4, 1))
+	
+	# Trigger (covers whole station)
+	_spawn_trigger(Vector3(0, 2, _z - length * 0.5), Vector3(width, 4, length), "Tune %s" % section, "Move", section, params, gate)
+	
+	_z -= length
+
+func _station_air(section: String, params: String) -> void:
+	# Air station: launch platform → gap with pit → landing platform
+	# _z = front edge on entry
+	var plat_len := 8.0
+	var gap := 6.0
+	var width := 8.0
+	var total := plat_len + gap + plat_len
+	
+	# Launch platform
+	_spawn_box(Vector3(0, 0, _z - plat_len * 0.5), Vector3(width, 1, plat_len), platform_material)
+	
+	# Sign wall (right side)
+	_spawn_box(Vector3(width * 0.5 + 0.5, 2, _z - 3), Vector3(1, 4, 5), platform_material)
+	_spawn_wall_text(Vector3(width * 0.5 - 0.1, 2.5, _z - 3), "TUNE: %s" % section.to_upper(), -90)
+	
+	# Pit floor (lowered)
+	var pit_center_z := _z - plat_len - gap * 0.5
+	_spawn_box(Vector3(0, -3, pit_center_z), Vector3(width, 1, gap), platform_material)
+	
+	# Landing platform
+	var land_center_z := _z - plat_len - gap - plat_len * 0.5
+	_spawn_box(Vector3(0, 0, land_center_z), Vector3(width, 1, plat_len), platform_material)
+	
+	# Gate (at back edge of landing)
+	var gate := _spawn_gate(Vector3(0, 2, _z - total + 1), Vector3(width, 4, 1))
+	
+	# Trigger (covers whole station)
+	_spawn_trigger(Vector3(0, 2, _z - total * 0.5), Vector3(width, 4, total), "Tune %s" % section, "Move", section, params, gate)
+	
+	_z -= total
+
+func _station_wall(section: String, params: String) -> void:
+	# Wall run station: launch → pit with wall on right → landing
+	# _z = front edge on entry
+	var plat_len := 8.0
+	var gap := 12.0
+	var width := 8.0
+	var total := plat_len + gap + plat_len
+	
+	# Launch platform
+	_spawn_box(Vector3(0, 0, _z - plat_len * 0.5), Vector3(width, 1, plat_len), platform_material)
+	
+	# Sign wall (LEFT side - right has runnable wall)
+	_spawn_box(Vector3(-width * 0.5 - 0.5, 2, _z - 3), Vector3(1, 4, 5), platform_material)
+	_spawn_wall_text(Vector3(-width * 0.5 + 0.1, 2.5, _z - 3), "TUNE: %s" % section.to_upper(), 90)
+	
+	# Pit floor (lowered)
+	var pit_center_z := _z - plat_len - gap * 0.5
+	_spawn_box(Vector3(0, -3, pit_center_z), Vector3(width, 1, gap), platform_material)
+	
+	# Runnable wall (right side of pit)
+	_spawn_box(Vector3(width * 0.5 - 0.5, 2, pit_center_z), Vector3(1, 6, gap), platform_material)
+	
+	# Landing platform
+	var land_center_z := _z - plat_len - gap - plat_len * 0.5
+	_spawn_box(Vector3(0, 0, land_center_z), Vector3(width, 1, plat_len), platform_material)
+	
+	# Gate (at back edge of landing)
+	var gate := _spawn_gate(Vector3(0, 2, _z - total + 1), Vector3(width, 4, 1))
+	
+	# Trigger (covers whole station)
+	_spawn_trigger(Vector3(0, 2, _z - total * 0.5), Vector3(width, 4, total), "Tune %s" % section, "Move", section, params, gate)
+	
+	_z -= total
+
+func _station_mantle(section: String, params: String) -> void:
+	# Mantle station: floor → raised ledge to climb
+	# _z = front edge on entry
+	var plat_len := 8.0
+	var gap := 4.0
+	var ledge_h := 2.0
+	var width := 8.0
+	var total := plat_len + gap + plat_len
+	
+	# Ground floor platform
+	_spawn_box(Vector3(0, 0, _z - plat_len * 0.5), Vector3(width, 1, plat_len), platform_material)
+	
+	# Sign wall (right side)
+	_spawn_box(Vector3(width * 0.5 + 0.5, 2, _z - 3), Vector3(1, 4, 5), platform_material)
+	_spawn_wall_text(Vector3(width * 0.5 - 0.1, 2.5, _z - 3), "TUNE: %s" % section.to_upper(), -90)
+	
+	# Front wall of ledge (vertical climb surface)
+	var wall_center_z := _z - plat_len - gap * 0.5
+	_spawn_box(Vector3(0, ledge_h * 0.5, wall_center_z), Vector3(width, ledge_h, gap), platform_material)
+	
+	# Raised ledge platform
+	var ledge_center_z := _z - plat_len - gap - plat_len * 0.5
+	_spawn_box(Vector3(0, ledge_h, ledge_center_z), Vector3(width, 1, plat_len), platform_material)
+	
+	# Gate (at back edge of ledge, raised)
+	var gate := _spawn_gate(Vector3(0, ledge_h + 2, _z - total + 1), Vector3(width, 4, 1))
+	
+	# Trigger (covers whole station)
+	_spawn_trigger(Vector3(0, 2, _z - total * 0.5), Vector3(width, 6, total), "Tune %s" % section, "Move", section, params, gate)
+	
+	_z -= total
 
 func _build_flat_trainer() -> void:
 	var size = Vector3(flat_width, 1, flat_length)
@@ -198,7 +371,59 @@ func _build_procedural_course() -> void:
 		current_z -= size.z
 		prev_height = height
 
+# func _build_tutorial_lobby() -> void:
+# 	# Replaced by _build_meta_tutorial
+# 	pass
+
 # --- HELPERS ---
+
+func _spawn_gate(pos: Vector3, size: Vector3) -> CSGBox3D:
+	var box = CSGBox3D.new()
+	box.size = size
+	box.position = pos
+	
+	# Red semi-transparent material
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 0, 0, 0.5)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	box.material = mat
+	
+	box.use_collision = true
+	add_child(box)
+	if Engine.is_editor_hint(): box.owner = get_tree().edited_scene_root
+	return box
+
+func _spawn_trigger(pos: Vector3, size: Vector3, msg: String, tab: String, section: String, req_param: String = "", gate: Node3D = null) -> void:
+	var area = ZoneTrigger.new()
+	area.name = "ZoneTrigger"
+	area.message = msg
+	area.target_tab = tab
+	area.target_section = section
+	area.required_param = req_param
+	area.gate_node = gate
+	area.position = pos
+	
+	# Add shape
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = size
+	col.shape = shape
+	area.add_child(col)
+	
+	add_child(area)
+	if Engine.is_editor_hint():
+		area.owner = get_tree().edited_scene_root
+		col.owner = get_tree().edited_scene_root
+
+func _spawn_wall_text(pos: Vector3, text: String, rot_y: float) -> void:
+	var lbl = Label3D.new()
+	lbl.text = text
+	lbl.font_size = 48
+	lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	lbl.position = pos
+	lbl.rotation_degrees.y = rot_y
+	add_child(lbl)
+	if Engine.is_editor_hint(): lbl.owner = get_tree().edited_scene_root
 
 func _spawn_box(pos: Vector3, size: Vector3, mat: Material) -> void:
 	var box = CSGBox3D.new()
@@ -264,4 +489,6 @@ func apply_style(style_id: int) -> void:
 			proc_diff_min = 0.1; proc_diff_max = 0.6; proc_scale = 1.0
 		GymStyle.SPEEDWAY:
 			proc_diff_min = 0.4; proc_diff_max = 0.8; proc_scale = 2.0
+		GymStyle.TUTORIAL:
+			guide_wall_enabled = false
 	generate()

@@ -130,6 +130,10 @@ func _ready() -> void:
 	if Engine.get_version_info().hex >= 0x040300:
 		set_physics_interpolation_mode(Node.PHYSICS_INTERPOLATION_MODE_ON)
 	
+	# Ensure correct initial state
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	auto_jump = AutoJumpMode.OFF
+	
 	_setup_raycasts()
 	_connect_signals()
 	_setup_metrics_logger()
