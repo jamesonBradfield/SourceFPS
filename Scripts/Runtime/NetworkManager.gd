@@ -16,9 +16,10 @@ func _ready() -> void:
 	_spawner.spawn_function = _spawn_player_node
 	add_child(_spawner)
 	
-	# The spawner will sync children of this node (NetworkManager)
+	# The spawner will sync children of the Level Root (Parent of this node)
 	# ensuring players are added to the same path on all clients.
-	_spawner.spawn_path = get_path()
+	if get_parent():
+		_spawner.spawn_path = get_parent().get_path()
 	
 	# Connect Signals
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -37,7 +38,7 @@ func host_game(port: int = 7777) -> void:
 	print("Hosting on port %d..." % port)
 	
 	# Spawn Host's player immediately
-	_spawner.spawn(1)
+	add_player(1)
 
 func join_game(address: String = "127.0.0.1", port: int = 7777) -> void:
 	var peer = ENetMultiplayerPeer.new()
@@ -49,18 +50,23 @@ func join_game(address: String = "127.0.0.1", port: int = 7777) -> void:
 	multiplayer.multiplayer_peer = peer
 	print("Joining %s:%d..." % [address, port])
 
+func add_player(peer_id: int) -> void:
+	# Wrapper for spawner to be explicit
+	_spawner.spawn(peer_id)
+
 # --- SIGNAL HANDLERS ---
 
 func _on_peer_connected(id: int) -> void:
 	# Only the server spawns players
 	if multiplayer.is_server():
 		print("Peer connected: %d. Spawning player..." % id)
-		_spawner.spawn(id)
+		add_player(id)
 
 func _on_peer_disconnected(id: int) -> void:
 	if multiplayer.is_server():
 		print("Peer disconnected: %d. Removing player..." % id)
-		var player = get_node_or_null(str(id))
+		# We need to find the node at the spawn path with the name str(id)
+		var player = get_node_or_null(_spawner.spawn_path + "/" + str(id))
 		if player:
 			player.queue_free()
 
@@ -72,25 +78,24 @@ func _spawn_player_node(data: Variant) -> Node:
 	var id = int(data)
 	var player = player_scene.instantiate()
 	
-	# CRITICAL: Name must match Peer ID for authority logic in fps_controller.gd
+	# CRITICAL: Name must match Peer ID for authority to work
 	player.name = str(id)
 	player.set_multiplayer_authority(id)
 	
 	# Input Assignment for Local Testing
+	# Note: In a real decoupled system, InputDevice management might be separate.
 	if id == multiplayer.get_unique_id():
-		# Use the device selected in the main menu
-		player.input_device_id = Global.selected_input_device
+		# Local player
+		pass
 	else:
-		# Remote players don't process input locally anyway
-		player.input_device_id = -2
+		# Remote player
+		pass
 	
 	# Set position if spawn point exists
 	if spawn_point:
-		# Add small random offset to prevent physics stacking/explosions
 		var offset = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
 		player.global_position = spawn_point.global_position + offset
 	else:
-		# Fallback to a safe spot (e.g., up in the air)
-		player.position = Vector3(0, 5, 0)
+		player.position = Vector3(0, 2, 0)
 	
 	return player

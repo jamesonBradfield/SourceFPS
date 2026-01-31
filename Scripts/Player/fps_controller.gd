@@ -18,20 +18,19 @@ signal physics_frame_done(player: FPSController, input: Vector2)
 signal step_check(delta: float, speed: float, grounded: bool)
 
 # --- ENUMS & CONSTANTS ---
-# AutoJumpMode moved to InputHandler, but kept alias if needed, or we rely on InputHandler
 enum State { GROUND, AIR, WALL_RUN, MANTLE }
 
 # --- CONFIGURATION ---
 @export var movement_config: MovementConfig
-@export var input_device_id: int = -2: # Deprecated, passed to InputHandler
+@export var input_device_id: int = -2:
 	set(value):
 		input_device_id = value
-		if input_handler: input_handler.input_device_id = value
+		if input_handler: input_handler.set("input_device_id", value) # InputHandler might not have this anymore, but kept for compat
 		
-@export var auto_jump: int = 0: # 0=OFF, 1=HOLD, 2=ALWAYS (Mapped to InputHandler.AutoJumpMode)
+@export var auto_jump: int = 0: 
 	set(value):
 		auto_jump = value
-		if input_handler: input_handler.auto_jump = value
+		if input_handler: input_handler.set("auto_jump", value)
 
 # --- COMPONENT REFERENCES ---
 @onready var head: Node3D = $Head
@@ -54,6 +53,7 @@ var _current_state: State = State.GROUND
 var _jump_buffer_timer: float = 0.0
 var _coyote_timer: float = 0.0
 var _was_on_floor_last_frame: bool = true
+var _prev_jump_state: bool = false # For edge detection
 
 # Wall Run State
 var _wall_run_normal: Vector3 = Vector3.ZERO
@@ -69,8 +69,6 @@ func _ready() -> void:
 	# Setup InputHandler
 	input_handler = InputHandler.new()
 	input_handler.name = "InputHandler"
-	input_handler.input_device_id = input_device_id
-	input_handler.auto_jump = auto_jump
 	add_child(input_handler)
 	
 	# Networking Authority Setup
@@ -81,7 +79,6 @@ func _ready() -> void:
 	# Local vs Remote configuration
 	if is_multiplayer_authority():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		
 		if camera_controller and camera_controller.camera:
 			camera_controller.camera.current = true
 	else:
@@ -93,7 +90,6 @@ func _ready() -> void:
 			camera_controller.set_process(false)
 			if camera_controller.camera:
 				camera_controller.camera.current = false
-			
 			if camera_controller.has_method("disable_visual_aids"):
 				camera_controller.disable_visual_aids()
 
@@ -132,7 +128,6 @@ func _connect_tooling() -> void:
 # --- INPUT HANDLING ---
 func _unhandled_input(event: InputEvent) -> void:
 	_handle_pause_toggle(event)
-	# Mouse look is now handled by InputHandler -> UserCmd
 
 func _handle_pause_toggle(event: InputEvent) -> void:
 	if event.is_action_pressed("escape"):
@@ -145,61 +140,52 @@ func _handle_pause_toggle(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	# Camera update for smoothing / bob
 	if camera_controller:
-		# Note: We don't apply controller look here anymore, it comes via physics command.
-		# However, for pure visual smoothing (high framerate), we might want to apply look here 
-		# IF we were predicting. For this refactor, we apply look in physics step (UserCmd).
-		# To avoid jitter, we rely on physics interpolation of the body.
-		
-		# Update camera state (FOV, Bob)
 		camera_controller.update_movement_state(velocity, movement_config.ground_speed, _current_state == State.WALL_RUN)
 
 # --- PHYSICS PIPELINE ---
 func _physics_process(delta: float) -> void:
 	# 1. Authority Check
-	if is_multiplayer_authority():
-		# 2. Data Gathering (Input or Override)
-		var cmd: UserCmd
-		if command_override:
-			cmd = command_override
-		else:
-			cmd = input_handler.fetch_command(global_transform)
-		
-		# 3. Run Physics Step
-		_run_physics_step(cmd, delta)
-		
-		# 4. Update Network State (for shadow state syncing)
-		_network_pos = global_position
-		_network_vel = velocity
-		
+	if not is_multiplayer_authority():
+		_process_net_interpolation(delta)
+		return
+
+	# 2. Input Fetch
+	var cmd: UserCmd
+	if command_override:
+		cmd = command_override
 	else:
-		# Network Interpolation (Shadow State)
-		if network_sync:
-			# Simple lerp for smoothness. 
-			# Ideally we'd use a more robust buffer or Godot's built-in interpolation.
-			global_position = global_position.lerp(_network_pos, 20.0 * delta)
-			# velocity = velocity.lerp(_network_vel, 20.0 * delta) # Visual only, usually
-			
-			# No move_and_slide() on remotes to avoid fighting sync
-		else:
-			pass # No sync configured, maybe static or broken
+		cmd = input_handler.fetch_command(global_rotation.y)
+	
+	# 3. Physics Step
+	_run_physics_step(cmd, delta)
+	
+	# 4. Network Sync
+	_network_pos = global_position
+	_network_vel = velocity
+
+func _process_net_interpolation(delta: float) -> void:
+	# Simple linear interpolation for remote peers
+	# In a real production environment, use a jitter buffer or snapshot interpolation
+	global_position = global_position.lerp(_network_pos, 20.0 * delta)
+	# Velocity is synced for visuals (animation trees etc), not physics integration
+	velocity = velocity.lerp(_network_vel, 20.0 * delta)
 
 func _run_physics_step(cmd: UserCmd, delta: float) -> void:
-	# Apply Look Input
-	# We apply this first so wish_dir (if recalculated) or physics depends on it?
-	# Actually, wish_dir is already calculated in UserCmd based on the transform AT THE TIME OF INPUT.
-	# So we should apply look now for the NEXT frame, or current frame visual?
-	# Standard: Apply Look -> Move.
-	if camera_controller:
-		# Apply mouse/stick look delta
-		if cmd.look_input.length_squared() > 0:
-			camera_controller.apply_mouse_look(cmd.look_input, self) 
-			# Note: apply_mouse_look expects relative vector. UserCmd.look_input has it.
+	# Apply Look Angles
+	# UserCmd.look_angle contains absolute [yaw, pitch]
+	rotation.y = cmd.look_angle.x
+	if head:
+		head.rotation.x = cmd.look_angle.y
 	
 	# 2. Global State Updates
 	_process_timers(delta)
 	_process_gravity(delta)
 	
 	# 3. State Execution (Guard Clauses)
+	# Use derived jump pressed state? Or pass it?
+	# We'll use cmd.jump vs _prev_jump_state inside the handlers or calculate here.
+	# For cleaner code, we check here:
+	
 	if _try_handle_mantle(delta, cmd): 
 		_finalize_frame(delta, cmd)
 		return
@@ -223,8 +209,11 @@ func _finalize_frame(delta: float, cmd: UserCmd) -> void:
 	move_and_slide()
 	_check_landing_effects()
 	
+	# Store previous input state
+	_prev_jump_state = cmd.jump
+	
 	# Emit continuous signals (Tooling)
-	physics_frame_done.emit(self, Vector2(cmd.move_input.length(), cmd.look_input.x))
+	physics_frame_done.emit(self, Vector2(cmd.wish_dir.length(), cmd.look_angle.x))
 	
 	var h_speed = Vector3(velocity.x, 0, velocity.z).length()
 	step_check.emit(delta, h_speed, is_on_floor())
@@ -298,7 +287,7 @@ func can_mantle() -> MantleResult:
 func _try_handle_mantle(delta: float, cmd: UserCmd) -> bool:
 	# Check for Entry
 	if _current_state != State.MANTLE:
-		if not is_on_floor() and cmd.jump_held and _current_state != State.WALL_RUN:
+		if not is_on_floor() and cmd.jump and _current_state != State.WALL_RUN: # Mantle on hold? or press? usually hold is fine
 			var result = can_mantle()
 			if result.can_mantle:
 				_transition_to(State.MANTLE)
@@ -368,7 +357,11 @@ func can_enter_wall_run(cmd: UserCmd) -> WallRunResult:
 	
 	var speed_along_wall = velocity.dot(wall_tangent)
 	var moving_fast = speed_along_wall > 4.0
-	var holding_forward = cmd.move_input.y < -0.1
+	
+	# Check if moving somewhat forward relative to wall (not just strafing away)
+	# We don't have move_input vector anymore, just wish_dir.
+	# If wish_dir aligns with wall tangent?
+	var holding_forward = cmd.wish_dir.dot(wall_tangent) > 0.1
 	
 	if not moving_fast or not holding_forward: return WallRunResult.new(false)
 	
@@ -411,8 +404,9 @@ func _try_handle_wall_run(delta: float, cmd: UserCmd) -> bool:
 			_transition_to(State.AIR)
 			return false
 		
-		# Wall Jump
-		if cmd.jump_pressed:
+		# Wall Jump (Press Only)
+		var jump_pressed = cmd.jump and not _prev_jump_state
+		if jump_pressed:
 			_perform_wall_jump(_wall_run_normal)
 			_transition_to(State.AIR)
 			return true
@@ -431,7 +425,7 @@ func _execute_wall_run(delta: float, cmd: UserCmd) -> void:
 	velocity -= _wall_run_normal * 10.0 * delta
 	
 	# Climb/Descend
-	if cmd.jump_held:
+	if cmd.jump: # Hold to climb
 		velocity.y = movement_config.wall_climb_speed
 	
 	# Accelerate
@@ -444,7 +438,8 @@ func _try_handle_ground_movement(delta: float, cmd: UserCmd) -> bool:
 			_transition_to(State.GROUND)
 			
 		# Check Jump
-		if cmd.jump_pressed or _jump_buffer_timer > 0:
+		var jump_pressed = cmd.jump and not _prev_jump_state
+		if jump_pressed or _jump_buffer_timer > 0:
 			_perform_jump()
 			_transition_to(State.AIR)
 			_handle_air_movement(delta, cmd)
@@ -452,6 +447,7 @@ func _try_handle_ground_movement(delta: float, cmd: UserCmd) -> bool:
 			
 		# Execute Ground Physics
 		velocity = SourcePhysics.apply_friction(velocity, movement_config.stop_speed, movement_config.ground_friction, delta)
+		# Crucial: using cmd.wish_dir
 		velocity = SourcePhysics.accelerate(velocity, cmd.wish_dir, movement_config.ground_speed, movement_config.ground_acceleration, delta)
 		return true
 		
@@ -463,9 +459,11 @@ func _handle_air_movement(delta: float, cmd: UserCmd) -> void:
 		_transition_to(State.AIR)
 		
 	# Coyote Jump
-	if _coyote_timer > 0 and (cmd.jump_pressed or _jump_buffer_timer > 0):
+	var jump_pressed = cmd.jump and not _prev_jump_state
+	if _coyote_timer > 0 and (jump_pressed or _jump_buffer_timer > 0):
 		_perform_jump()
 	
+	# Crucial: using cmd.wish_dir
 	velocity = SourcePhysics.accelerate(velocity, cmd.wish_dir, movement_config.air_speed_limit, movement_config.air_acceleration, delta)
 	velocity = SourcePhysics.apply_soft_cap(velocity, movement_config.soft_speed_limit, movement_config.soft_speed_drag, delta)
 
